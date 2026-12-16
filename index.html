@@ -189,6 +189,15 @@
     background:var(--panel2);color:var(--text);font:inherit;font-size:14.5px;font-weight:500;
   }
   .reset-btn:hover{border-color:#45455a}
+  .vertex-btn{
+    margin:14px 0 6px;line-height:1.45;padding:9px 14px;
+  }
+  .vertex-btn[aria-pressed="true"]{
+    border-color:#7b7b8d;
+    background:linear-gradient(90deg, rgba(25,142,208,.28), rgba(203,25,105,.24), rgba(250,205,25,.20));
+    font-weight:700;
+  }
+  .vertex-note{color:var(--faint);font-size:12.5px;line-height:1.55;margin:0}
 
   .below{margin-top:20px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
@@ -266,7 +275,7 @@
       <div class="hint">
         <span><b>ドラッグ</b>で回転</span>
         <span><b>表面をクリック</b>でその配合を指定点へ</span>
-        <span>点は2滴刻み・全9,261点</span>
+        <span id="gridHint">点は2滴刻み・全9,261点</span>
       </div>
       <div class="readout">
         <div class="swatch" id="swatch" aria-hidden="true"></div>
@@ -283,8 +292,8 @@
 
     <aside class="panel" aria-label="操作パネル">
       <div class="group">
-        <h2>指定点（明滅マーカー）</h2>
-        <p class="group-note">キューブ表面をクリックしても移動します（2滴刻み）。</p>
+        <h2>指定点</h2>
+        <p class="group-note" id="pickNote">表面クリックでも移動します（2滴刻み）。</p>
 
         <div class="ctl" style="--acc:var(--cyan)">
           <div class="ctl-head"><span class="chip" style="background:#198ed0"></span><label for="range-c">C シアン</label><span class="max">0〜40滴</span></div>
@@ -309,6 +318,9 @@
             <span class="num-wrap"><input type="number" id="num-y" data-key="y" min="0" max="40" step="1" value="2" inputmode="numeric" aria-label="Y イエローの滴数" /><span class="unit">滴</span></span>
           </div>
         </div>
+
+        <button type="button" class="reset-btn vertex-btn" id="vertexModeBtn" aria-pressed="false" aria-describedby="vertexNote">頂点モードにする</button>
+        <p class="vertex-note" id="vertexNote" aria-live="polite">今のC・M・Yの範囲内だけ色付きで表示し、指定点をその立体の頂点にします。ONの間は配合に追従します。軸は0〜40のままです。</p>
       </div>
 
       <div class="group">
@@ -455,27 +467,79 @@
   var cutM = 40;          // M上限
   var cutY = 40;          // Y上限
   var surfaceOnly = false;
+  var vertexMode = false;
+  // 色付きで表示する範囲の上限。軸スケール自体は常に各0〜40で、
+  // 頂点モードでは現在の指定配合（C・M・Y）に常時追従する。
+  // 通常時は各40（全範囲）。
+  var rangeMax = { c:40, m:40, y:40 };
 
-  /* ---------- キューブの点（2滴刻み） ---------- */
+  /* ---------- キューブの点（2滴刻み） ----------
+     座標は常に40滴を1とする尺度（0滴=-0.5、40滴=+0.5）。
+     頂点モードでは範囲内の点だけを作るので、たとえば10-10-10なら
+     原点側の小さい立体だけ色付きになり、残りは40の枠だけが残る。
+     範囲上限が奇数のときは上限値の面も含める（例: 5なら0,2,4,5）。 */
   var points = [];
-  for (var c=0;c<=40;c+=2)
-    for (var m=0;m<=40;m+=2)
-      for (var y=0;y<=40;y+=2)
-        points.push({
-          c:c, m:m, y:y,
-          p:[c/40-0.5, m/40-0.5, y/40-0.5],
-          surface:(c===0||c===40||m===0||m===40||y===0||y===40),
-          color:null, depth:0, sx:0, sy:0
-        });
+  var gridValues = { c:[], m:[], y:[] };
+  var colorKey = null;
+  function axisGridValues(max){
+    var values = [];
+    for (var v=0; v<=max; v+=2) values.push(v);
+    if (values[values.length-1] !== max) values.push(max);
+    return values;
+  }
+  function buildPoints(){
+    gridValues = {
+      c:axisGridValues(rangeMax.c),
+      m:axisGridValues(rangeMax.m),
+      y:axisGridValues(rangeMax.y)
+    };
+    points = [];
+    for (var ic=0;ic<gridValues.c.length;ic++)
+      for (var im=0;im<gridValues.m.length;im++)
+        for (var iy=0;iy<gridValues.y.length;iy++){
+          var c = gridValues.c[ic], m = gridValues.m[im], y = gridValues.y[iy];
+          points.push({
+            c:c, m:m, y:y,
+            i:[ic, im, iy],
+            p:[c/40-0.5, m/40-0.5, y/40-0.5],
+            color:null, depth:0, sx:0, sy:0
+          });
+        }
+    colorKey = null;  // 点の配合が変わるので色を作り直す
+  }
+  buildPoints();
+
+  // 断面カットを加味した実効上限（表示範囲と断面値の小さい方）
+  function effectiveMax(){
+    return {
+      c:Math.min(rangeMax.c, cutC),
+      m:Math.min(rangeMax.m, cutM),
+      y:Math.min(rangeMax.y, cutY)
+    };
+  }
   // 断面カットの表示範囲内か
-  function inCut(pt){ return pt.c <= cutC && pt.m <= cutM && pt.y <= cutY; }
+  function inCut(pt){
+    var eff = effectiveMax();
+    return pt.c <= eff.c + 1e-9 &&
+           pt.m <= eff.m + 1e-9 &&
+           pt.y <= eff.y + 1e-9;
+  }
+  // 各軸で表示される最後の格子番号（断面で露出した層）
+  function maxVisibleIndex(key){
+    var eff = effectiveMax()[key];
+    var values = gridValues[key];
+    var idx = 0;
+    for (var i=0;i<values.length;i++){
+      if (values[i] <= eff + 1e-9) idx = i;
+    }
+    return idx;
+  }
   // 残った立体の表面か（外側の面＋カットで露出した断面）
   function isExposed(pt){
-    return pt.c === 0 || pt.c === cutC ||
-           pt.m === 0 || pt.m === cutM ||
-           pt.y === 0 || pt.y === cutY;
+    return pt.i[0] === 0 || pt.i[0] === maxVisibleIndex("c") ||
+           pt.i[1] === 0 || pt.i[1] === maxVisibleIndex("m") ||
+           pt.i[2] === 0 || pt.i[2] === maxVisibleIndex("y");
   }
-  var colorKey = null;
   function refreshColors(){
     var key = state.w + "/" + state.k;
     if (key === colorKey) return;
@@ -514,12 +578,20 @@
       for (i=0;i<3;i++){ nu[i] = cp*u[i] + sp*t[i]; nt2[i] = -sp*u[i] + cp*t[i]; }
       u = nu; t = nt2;
     }
-    // 直交化（誤差の蓄積防止）
+    // 直交化（誤差の蓄積防止）。初期視点の基底は左手系
+    // （手前方向t = -(r×u)）なので、符号を保ったまま直交化する。
+    // 符号を落とすと最初のドラッグで前後が反転してしまう。
     function norm(v){ var l = Math.hypot(v[0],v[1],v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+    var crossRU = [r[1]*u[2]-r[2]*u[1], r[2]*u[0]-r[0]*u[2], r[0]*u[1]-r[1]*u[0]];
+    var sign = (t[0]*crossRU[0] + t[1]*crossRU[1] + t[2]*crossRU[2]) < 0 ? -1 : 1;
     r = norm(r);
     var d = r[0]*u[0] + r[1]*u[1] + r[2]*u[2];
     u = norm([u[0]-d*r[0], u[1]-d*r[1], u[2]-d*r[2]]);
-    t = [r[1]*u[2]-r[2]*u[1], r[2]*u[0]-r[0]*u[2], r[0]*u[1]-r[1]*u[0]];
+    t = [
+      sign*(r[1]*u[2]-r[2]*u[1]),
+      sign*(r[2]*u[0]-r[0]*u[2]),
+      sign*(r[0]*u[1]-r[1]*u[0])
+    ];
     orient = [r, u, t];
   }
 
@@ -540,17 +612,42 @@
     var D = t[0]*p[0] + t[1]*p[1] + t[2]*p[2];
     return { x: viewW/2 + X*s, y: viewH/2 - U*s, depth: D, X:X, U:U };
   }
+  // 滴数→正規化座標。軸スケールは頂点モードでも各0〜40のまま。
+  function dropCoord(value){
+    return value/40 - 0.5;
+  }
   function projectDrops(c, m, y){
-    return project([c/40-0.5, m/40-0.5, y/40-0.5]);
+    return project([dropCoord(c), dropCoord(m), dropCoord(y)]);
   }
 
-  var EDGES = [
-    [0,0,0, 40,0,0],[0,0,0, 0,40,0],[0,0,0, 0,0,40],
-    [40,0,0, 40,40,0],[40,0,0, 40,0,40],
-    [0,40,0, 40,40,0],[0,40,0, 0,40,40],
-    [0,0,40, 40,0,40],[0,0,40, 0,40,40],
-    [40,40,0, 40,40,40],[40,0,40, 40,40,40],[0,40,40, 40,40,40]
+  // 直方体の稜線。maxDropsが各40なら外枠、頂点モードの
+  // 実効上限なら色付き範囲の境界になる。
+  var EDGE_PAIRS = [
+    [0,1],[0,2],[0,4],[1,3],[1,5],[2,3],
+    [2,6],[4,5],[4,6],[3,7],[5,7],[6,7]
   ];
+  function boxCorners(maxDrops){
+    var hi = [dropCoord(maxDrops.c), dropCoord(maxDrops.m), dropCoord(maxDrops.y)];
+    var corners = [];
+    for (var i=0;i<8;i++){
+      corners.push([
+        (i & 1) ? hi[0] : -0.5,
+        (i & 2) ? hi[1] : -0.5,
+        (i & 4) ? hi[2] : -0.5
+      ]);
+    }
+    return corners;
+  }
+  function strokeBox(g, maxDrops){
+    var corners = boxCorners(maxDrops);
+    g.beginPath();
+    EDGE_PAIRS.forEach(function(pair){
+      var a = project(corners[pair[0]]);
+      var b = project(corners[pair[1]]);
+      g.moveTo(a.x,a.y); g.lineTo(b.x,b.y);
+    });
+    g.stroke();
+  }
 
   function drawStatic(){
     if (!viewW) return;
@@ -559,16 +656,10 @@
     g.setTransform(dpr,0,0,dpr,0,0);
     g.clearRect(0,0,viewW,viewH);
 
-    // 稜線
+    // 外枠（40×40×40）。頂点モードでもそのまま残す。
     g.strokeStyle = "rgba(255,255,255,0.16)";
     g.lineWidth = 1;
-    g.beginPath();
-    EDGES.forEach(function(e){
-      var a = projectDrops(e[0],e[1],e[2]);
-      var b = projectDrops(e[3],e[4],e[5]);
-      g.moveTo(a.x,a.y); g.lineTo(b.x,b.y);
-    });
-    g.stroke();
+    strokeBox(g, { c:40, m:40, y:40 });
 
     // 点（奥から手前へ）
     var visible = [];
@@ -591,22 +682,35 @@
       g.fill();
     }
 
-    // 軸ラベル
+    // 頂点モードでは、色付き範囲（断面カット込みの実効上限）の
+    // 境界を少し明るい稜線で示す。指定点はその頂点に来る。
+    if (vertexMode){
+      g.strokeStyle = "rgba(255,255,255,0.55)";
+      g.lineWidth = 1.5;
+      strokeBox(g, effectiveMax());
+    }
+
+    // 軸ラベル（軸スケールは常に各40）
     var labels = [
-      { c:40, m:0,  y:0,  text:"C 40", color:"#2aa8dd" },
-      { c:0,  m:40, y:0,  text:"M 40", color:"#e5488c" },
-      { c:0,  m:0,  y:40, text:"Y 40", color:"#facd19" },
-      { c:0,  m:0,  y:0,  text:"0",    color:"#a7a5b5" }
+      { c:40, m:0, y:0, axis:0, text:"C 40", color:"#2aa8dd" },
+      { c:0, m:40, y:0, axis:1, text:"M 40", color:"#e5488c" },
+      { c:0, m:0, y:40, axis:2, text:"Y 40", color:"#facd19" },
+      { c:0, m:0, y:0, axis:-1, text:"0", color:"#a7a5b5" }
     ];
     g.font = "700 13px 'Noto Sans JP', sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     labels.forEach(function(L){
       var pr = projectDrops(L.c, L.m, L.y);
-      var dx = pr.x - viewW/2, dy = pr.y - viewH/2;
-      var len = Math.hypot(dx,dy) || 1;
-      var lx = pr.x + dx/len*22, ly = pr.y + dy/len*22;
-      lx = Math.max(24, Math.min(viewW-24, lx));
+      var lx = pr.x, ly = pr.y;
+      if (L.axis >= 0){
+        // 軸方向へ少し外側に置く（上限0でも原点ラベルと重ならない）
+        var dx = orient[0][L.axis], dy = -orient[1][L.axis];
+        var len = Math.hypot(dx,dy) || 1;
+        lx += dx/len*24;
+        ly += dy/len*24;
+      }
+      lx = Math.max(28, Math.min(viewW-28, lx));
       ly = Math.max(14, Math.min(viewH-14, ly));
       g.lineWidth = 4;
       g.strokeStyle = "rgba(10,10,14,0.85)";
@@ -622,8 +726,11 @@
     ctx.clearRect(0,0,viewW,viewH);
     ctx.drawImage(cache, 0, 0, viewW, viewH);
 
-    // 明滅マーカー（指定点）
+    // 指定点のリング。点の間隔を広げて画面外に出ても
+    // 見失わないよう、描画位置だけ画面端で止める。
     var pr = projectDrops(state.c, state.m, state.y);
+    pr.x = Math.max(18, Math.min(viewW-18, pr.x));
+    pr.y = Math.max(18, Math.min(viewH-18, pr.y));
     var pulse = reducedMotion ? 0.5 : (0.5 + 0.5*Math.sin(now/280));
     var radius = 11 + pulse*5;
     ctx.beginPath();
@@ -703,6 +810,7 @@
     if (sourceEl !== num) num.value = v;
     updateReadout();
     if (key === "w" || key === "k") drawStatic();
+    else syncVertexRange();  // 頂点モード中は色付き範囲が配合に追従
   }
   ["c","m","y","w","k"].forEach(function(key){
     var range = document.getElementById("range-" + key);
@@ -727,20 +835,92 @@
   });
   fillTrack(spacingRange);
 
-  function bindCut(rangeId, valId, label, set){
+  function cutLabel(key){
+    var label = key.toUpperCase();
+    var cut = key === "c" ? cutC : (key === "m" ? cutM : cutY);
+    var text = label + "≦" + cut;
+    // 頂点モードで断面値が表示範囲を超える場合は実効上限も示す
+    if (vertexMode && rangeMax[key] < cut) text += "→" + rangeMax[key];
+    return text;
+  }
+  function updateCutLabels(){
+    document.getElementById("cutVal").textContent = cutLabel("c");
+    document.getElementById("cutMVal").textContent = cutLabel("m");
+    document.getElementById("cutYVal").textContent = cutLabel("y");
+  }
+  function bindCut(rangeId, key, set){
     var range = document.getElementById(rangeId);
-    var val = document.getElementById(valId);
     range.addEventListener("input", function(){
       set(Number(range.value));
-      val.textContent = label + "≦" + range.value;
+      updateCutLabels();
       fillTrack(range);
       drawStatic();
     });
     fillTrack(range);
   }
-  bindCut("range-cut",   "cutVal",  "C", function(v){ cutC = v; });
-  bindCut("range-cut-m", "cutMVal", "M", function(v){ cutM = v; });
-  bindCut("range-cut-y", "cutYVal", "Y", function(v){ cutY = v; });
+  bindCut("range-cut",   "c", function(v){ cutC = v; });
+  bindCut("range-cut-m", "m", function(v){ cutM = v; });
+  bindCut("range-cut-y", "y", function(v){ cutY = v; });
+  updateCutLabels();
+
+  /* ---------- 頂点モード ---------- */
+  var vertexBtn = document.getElementById("vertexModeBtn");
+  var vertexNote = document.getElementById("vertexNote");
+  var gridHint = document.getElementById("gridHint");
+  var pickNote = document.getElementById("pickNote");
+  function updateVertexUI(){
+    vertexBtn.setAttribute("aria-pressed", vertexMode ? "true" : "false");
+    if (vertexMode){
+      vertexBtn.textContent =
+        "頂点モード中（範囲 C≦" + rangeMax.c +
+        "・M≦" + rangeMax.m + "・Y≦" + rangeMax.y + "）";
+      vertexNote.textContent =
+        "色付きの点はこの範囲内だけです。C・M・Yを動かすと範囲も" +
+        "追従して広がったり縮んだりし、指定点は常にその立体の頂点にあります。" +
+        "もう一度押すと解除して全範囲表示に戻ります。";
+      gridHint.textContent =
+        "範囲内のみ表示・2滴刻み・" + points.length.toLocaleString("ja-JP") + "点";
+      pickNote.textContent = "表面クリックでも移動します（表示範囲内・2滴刻み）。";
+      canvas.setAttribute("aria-label",
+        "頂点モード中。C0〜" + rangeMax.c + "滴、M0〜" + rangeMax.m +
+        "滴、Y0〜" + rangeMax.y +
+        "滴の範囲だけ色付きで表示し、外側はC・M・Y各40滴の枠だけです。" +
+        "ドラッグで回転し、表面をクリックするとその配合が指定点になります。");
+    } else {
+      vertexBtn.textContent = "頂点モードにする";
+      vertexNote.textContent =
+        "今のC・M・Yの範囲内だけ色付きで表示し、指定点をその立体の頂点にします。" +
+        "ONの間は配合に追従します。軸は0〜40のままです。";
+      gridHint.textContent = "点は2滴刻み・全9,261点";
+      pickNote.textContent = "表面クリックでも移動します（2滴刻み）。";
+      canvas.setAttribute("aria-label",
+        "C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。");
+    }
+    updateCutLabels();
+  }
+  // 頂点モード中、C・M・Yの変更（スライダー・数値入力・表面クリック）に
+  // 色付き範囲を追従させる。setValueから呼ばれる（関数宣言なので
+  // 定義より前のコードからも参照できる）。
+  function syncVertexRange(){
+    if (!vertexMode) return;
+    if (rangeMax.c === state.c && rangeMax.m === state.m && rangeMax.y === state.y) return;
+    rangeMax = { c:state.c, m:state.m, y:state.y };
+    buildPoints();
+    updateVertexUI();
+    drawStatic();
+  }
+  vertexBtn.addEventListener("click", function(){
+    if (vertexMode){
+      vertexMode = false;
+      rangeMax = { c:40, m:40, y:40 };
+    } else {
+      vertexMode = true;
+      rangeMax = { c:state.c, m:state.m, y:state.y };
+    }
+    buildPoints();
+    updateVertexUI();
+    drawStatic();
+  });
 
   document.getElementById("surfaceOnly").addEventListener("change", function(e){
     surfaceOnly = e.target.checked;
@@ -807,17 +987,31 @@
   });
   canvas.addEventListener("pointercancel", function(){ drag = null; });
 
-  // クリック位置を通る視線と、断面カット後の立体（各軸0〜上限）の表面との
-  // 交点のうち一番手前のものを拾い、2滴刻みに丸める。
+  // クリック位置を通る視線と、表示範囲の立体
+  // （各軸0〜実効上限＝表示範囲と断面値の小さい方）の表面との
+  // 交点のうち一番手前のものを拾う。2滴刻みの格子点に丸め、
+  // 頂点モードで上限が奇数のときは上限値の面も候補に入る。
+  function snapPicked(value, key, effMax){
+    var values = gridValues[key];
+    var best = 0, bestDist = Infinity;
+    for (var i=0;i<values.length;i++){
+      if (values[i] > effMax + 1e-9) break;
+      var dist = Math.abs(values[i] - value);
+      if (dist < bestDist){ bestDist = dist; best = values[i]; }
+    }
+    return best;
+  }
   function pickSurface(px, py){
     var s = scaleBase() * spacing / 100;
     var X = (px - viewW/2) / s;
     var U = (viewH/2 - py) / s;
     var r = orient[0], u = orient[1], t = orient[2];
-    // p = X*r + U*u + D*t （D未知）。各面で1座標が ±0.5 になるDを解く。
+    // p = X*r + U*u + D*t （D未知）。各面の座標値になるDを解く。
     var base = [X*r[0] + U*u[0], X*r[1] + U*u[1], X*r[2] + U*u[2]];
-    var cuts = [cutC, cutM, cutY];
-    var hi = cuts.map(function(v){ return v/40 - 0.5; });
+    var eff = effectiveMax();
+    var effArr = [eff.c, eff.m, eff.y];
+    var keys = ["c", "m", "y"];
+    var hi = effArr.map(function(v){ return dropCoord(v); });
     var best = null;
     for (var axis=0; axis<3; axis++){
       [-0.5, hi[axis]].forEach(function(faceVal){
@@ -828,14 +1022,13 @@
           if (p[i] < -0.5 - 1e-9 || p[i] > hi[i] + 1e-9) return;
         }
         var drops = p.map(function(v, i){
-          var d = Math.round((v + 0.5) * 40 / 2) * 2;
-          return Math.max(0, Math.min(cuts[i], d));
+          return snapPicked((v + 0.5) * 40, keys[i], effArr[i]);
         });
         if (!best || D > best.depth) best = { drops:drops, depth:D };
       });
     }
     if (!best){
-      // キューブの外側を押した場合は、近くの表面点で代用する
+      // 立体の外側を押した場合は、近くの表面点で代用する
       var near = null;
       for (var i=0;i<points.length;i++){
         var pt = points[i];
