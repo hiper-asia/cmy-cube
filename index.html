@@ -73,7 +73,7 @@
     --stage-shadow:rgba(0,0,0,.18);
     color-scheme:light;
   }
-  body,.stage,.panel,.card,.game-link,.head-btn,.chord-badge,.copy-btn,.reset-btn,.hint,.formula,.synth-bar{
+  body,.stage,.panel,.card,.game-link,.head-btn,.chord-badge,.copy-btn,.reset-btn,.formula,.synth-bar{
     transition:background-color .35s ease,color .35s ease,border-color .35s ease;
   }
   *{box-sizing:border-box}
@@ -147,25 +147,18 @@
     touch-action:none;cursor:grab;
   }
   canvas#cube:active{cursor:grabbing}
-  .hint{
-    display:flex;flex-wrap:wrap;gap:6px 18px;
-    padding:11px 18px;border-top:1px solid var(--line);
-    color:var(--sub);font-size:13px;background:var(--hint-bg);
-  }
-  .hint b{color:var(--text);font-weight:500}
-
   .readout{
     display:flex;align-items:center;gap:16px;flex-wrap:wrap;
     padding:16px 18px;border-top:1px solid var(--line);
   }
   .swatch{
-    width:64px;height:64px;border-radius:12px;flex:none;
+    width:112px;height:64px;border-radius:12px;flex:none;
     border:1px solid var(--swatch-border);
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
   }
   .readout-main{min-width:0}
   .recipe{font-size:15px;font-weight:700;letter-spacing:.02em}
-  .recipe .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 10px;vertical-align:1px}
+  .recipe .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 14px;vertical-align:0}
   .recipe .dot:first-child{margin-left:0}
   .hexline{display:flex;align-items:center;gap:10px;margin-top:2px}
   .hex{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:.06em}
@@ -301,10 +294,8 @@
       box-shadow:0 14px 34px var(--stage-shadow);
     }
     .canvas-box{aspect-ratio:auto;height:clamp(230px,36vh,380px)}
-    .hint{padding:7px 14px;font-size:12.5px;gap:4px 14px}
-    .hint span:last-child{display:none}
     .readout{padding:10px 16px;flex-wrap:nowrap;gap:12px}
-    .readout .swatch{width:44px;height:44px;border-radius:10px}
+    .readout .swatch{width:76px;height:44px;border-radius:10px}
     .recipe{font-size:13.5px;white-space:nowrap}
     .hex{font-size:17px}
     .copy-btn{min-height:32px;padding:4px 10px;font-size:12px;white-space:nowrap}
@@ -315,7 +306,7 @@
     .wrap{padding:20px 14px 44px}
     .panel{padding:18px 16px 6px}
     .card{padding:18px 16px}
-    .swatch{width:44px;height:44px}
+    .swatch{width:76px;height:44px}
     .readout-note{margin-left:0;text-align:left;width:100%}
     .num-wrap input{width:58px}
   }
@@ -340,12 +331,7 @@
   <div class="layout">
     <section class="stage" aria-label="CMYキューブ">
       <div class="canvas-box">
-        <canvas id="cube" role="img" aria-label="C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。"></canvas>
-      </div>
-      <div class="hint">
-        <span><b>ドラッグ</b>で回転</span>
-        <span><b>表面をクリック</b>でその配合を指定点へ</span>
-        <span id="gridHint">点は2滴刻み・全9,261点</span>
+        <canvas id="cube" role="img" aria-label="C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。タッチでは枠外ドラッグで回転し、表面をなぞると指定点が追従します。"></canvas>
       </div>
       <div class="readout">
         <div class="swatch" id="swatch" aria-hidden="true"></div>
@@ -363,7 +349,7 @@
     <aside class="panel" aria-label="操作パネル">
       <div class="group">
         <h2>指定点</h2>
-        <p class="group-note" id="pickNote">表面クリックでも移動します（2滴刻み）。</p>
+        <p class="group-note" id="pickNote">表面クリック／タッチでなぞっても移動します。</p>
 
         <div class="ctl" style="--acc:var(--cyan)">
           <div class="ctl-head"><span class="chip" style="background:#198ed0"></span><label for="range-c">C シアン</label><span class="max">0〜40滴</span></div>
@@ -546,6 +532,7 @@
   var cutY = 40;          // Y上限
   var surfaceOnly = false;
   var vertexMode = false;
+  var pickSlideActive = false;  // 表面タッチなぞり中（頂点範囲の追従を止める）
   var lightMode = false;  // false=黒背景（夜） / true=白背景（昼）
   // 色付きで表示する範囲の上限。軸スケール自体は常に各0〜40で、
   // 頂点モードでは現在の指定配合（C・M・Y）に常時追従する。
@@ -858,7 +845,6 @@
   var recipeEl = document.getElementById("recipe");
   var hexEl = document.getElementById("hex");
   var DOTS = { c:"#198ed0", m:"#cb1969", y:"#facd19", w:"#f6f6f3", k:"#55555f" };
-  var NAMES = { c:"C", m:"M", y:"Y", w:"W", k:"K" };
 
   function updateReadout(){
     var rgb = mixRGB(state);
@@ -868,7 +854,7 @@
     var html = "";
     ["c","m","y","w","k"].forEach(function(key){
       html += '<span class="dot" style="background:' + DOTS[key] + '"></span>' +
-              NAMES[key] + " " + state[key];
+              state[key];
     });
     html += ' <span style="color:var(--faint);font-weight:400">滴</span>';
     recipeEl.innerHTML = html;
@@ -950,7 +936,6 @@
 
   /* ---------- 頂点モード ---------- */
   var vertexBtn = document.getElementById("vertexModeBtn");
-  var gridHint = document.getElementById("gridHint");
   var pickNote = document.getElementById("pickNote");
   function updateVertexUI(){
     vertexBtn.setAttribute("aria-pressed", vertexMode ? "true" : "false");
@@ -958,20 +943,19 @@
       vertexBtn.textContent =
         "頂点モード中（範囲 C≦" + rangeMax.c +
         "・M≦" + rangeMax.m + "・Y≦" + rangeMax.y + "）";
-      gridHint.textContent =
-        "範囲内のみ表示・2滴刻み・" + points.length.toLocaleString("ja-JP") + "点";
-      pickNote.textContent = "表面クリックでも移動します（表示範囲内・2滴刻み）。";
+      pickNote.textContent = "表面クリック／タッチでなぞっても移動します（表示範囲内）。";
       canvas.setAttribute("aria-label",
         "頂点モード中。C0〜" + rangeMax.c + "滴、M0〜" + rangeMax.m +
         "滴、Y0〜" + rangeMax.y +
         "滴の範囲だけ色付きで表示し、外側はC・M・Y各40滴の枠だけです。" +
-        "ドラッグで回転し、表面をクリックするとその配合が指定点になります。");
+        "ドラッグで回転し、表面をクリックするとその配合が指定点になります。" +
+        "タッチでは枠外ドラッグで回転し、表面をなぞると指定点が追従します。");
     } else {
       vertexBtn.textContent = "頂点モードにする";
-      gridHint.textContent = "点は2滴刻み・全9,261点";
-      pickNote.textContent = "表面クリックでも移動します（2滴刻み）。";
+      pickNote.textContent = "表面クリック／タッチでなぞっても移動します。";
       canvas.setAttribute("aria-label",
-        "C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。");
+        "C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。" +
+        "タッチでは枠外ドラッグで回転し、表面をなぞると指定点が追従します。");
     }
     updateCutLabels();
   }
@@ -979,7 +963,9 @@
   // 色付き範囲を追従させる。setValueから呼ばれる（関数宣言なので
   // 定義より前のコードからも参照できる）。
   function syncVertexRange(){
-    if (!vertexMode) return;
+    // 表面なぞり中は範囲を固定する。追従させると指の下の面自体が
+    // 縮んで逃げてしまうため、指を離した時点でまとめて追従させる。
+    if (!vertexMode || pickSlideActive) return;
     if (rangeMax.c === state.c && rangeMax.m === state.m && rangeMax.y === state.y) return;
     rangeMax = { c:state.c, m:state.m, y:state.y };
     buildPoints();
@@ -1036,14 +1022,58 @@
     }
   });
 
-  /* ---------- ドラッグ回転 & 表面クリック ---------- */
+  /* ---------- 回転 & 表面指定 ----------
+     マウス：従来どおり、ドラッグで回転・クリックで表面点。
+     タッチ：開始位置で判定を固定する。表示範囲の立体の投影内
+     （＝表面）から始めたら回転させず、指の下の一番手前の表面点を
+     なぞりながら連続で拾って指定点とスライダーを同期する。
+     枠外から始めたらドラッグで回転する。canvasはtouch-action:none
+     なので、なぞり中もページスクロールとは競合しない。 */
   var drag = null;
+  function canvasPos(e){
+    var rect = canvas.getBoundingClientRect();
+    return [e.clientX - rect.left, e.clientY - rect.top];
+  }
   canvas.addEventListener("pointerdown", function(e){
-    drag = { x:e.clientX, y:e.clientY, lastX:e.clientX, lastY:e.clientY, moved:0 };
-    canvas.setPointerCapture(e.pointerId);
+    if (drag) return;  // 2本目以降の指は無視（判定を途中で変えない）
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (e.pointerType === "touch"){
+      var pos = canvasPos(e);
+      // 縁ぎりぎりのタッチも表面扱いできるよう、開始判定だけ
+      // 投影範囲を少し広げる（回転できる枠外は十分残る）。
+      var hit = surfaceHit(pos[0], pos[1], true, 8);
+      if (hit){
+        drag = { id:e.pointerId, mode:"pick", lastPluck:Date.now() };
+        pickSlideActive = true;
+        applyPicked(hit.drops, true);
+        return;
+      }
+      drag = { id:e.pointerId, mode:"rotate",
+               x:e.clientX, y:e.clientY,
+               lastX:e.clientX, lastY:e.clientY, moved:0 };
+    } else {
+      drag = { id:e.pointerId, mode:"mouse",
+               x:e.clientX, y:e.clientY,
+               lastX:e.clientX, lastY:e.clientY, moved:0 };
+    }
   });
   canvas.addEventListener("pointermove", function(e){
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.mode === "pick"){
+      var pos = canvasPos(e);
+      var hit = surfaceHit(pos[0], pos[1], true, 0);
+      // 指が表面範囲を外れたら最後の値を保持する（急に飛ばない）。
+      // 範囲内へ戻れば、その位置から追従を再開する。
+      if (hit && applyPicked(hit.drops, false)){
+        // ブレイク中のプラックは、なぞりで連打にならないよう間引く
+        var now = Date.now();
+        if (now - drag.lastPluck > 200){
+          drag.lastPluck = now;
+          playPluckIfNeeded();
+        }
+      }
+      return;
+    }
     var dx = e.clientX - drag.lastX;
     var dy = e.clientY - drag.lastY;
     drag.lastX = e.clientX; drag.lastY = e.clientY;
@@ -1054,21 +1084,34 @@
       drawStatic();
     }
   });
-  canvas.addEventListener("pointerup", function(e){
-    if (!drag) return;
+  function endDrag(e, cancelled){
+    if (!drag || e.pointerId !== drag.id) return;
+    var mode = drag.mode;
     var wasClick = drag.moved <= 6;
     drag = null;
-    if (wasClick){
-      var rect = canvas.getBoundingClientRect();
-      pickSurface(e.clientX - rect.left, e.clientY - rect.top);
+    if (mode === "pick"){
+      if (!cancelled){
+        var pos = canvasPos(e);
+        var hit = surfaceHit(pos[0], pos[1], true, 0);
+        if (hit) applyPicked(hit.drops, false);
+      }
+      pickSlideActive = false;
+      syncVertexRange();  // 頂点モードの範囲追従は指を離した時点で
+    } else if (mode === "mouse" && !cancelled && wasClick){
+      var p = canvasPos(e);
+      pickSurface(p[0], p[1]);
     }
-  });
-  canvas.addEventListener("pointercancel", function(){ drag = null; });
+    // タッチの枠外タップ／回転ドラッグでは指定点は変えない
+  }
+  canvas.addEventListener("pointerup", function(e){ endDrag(e, false); });
+  canvas.addEventListener("pointercancel", function(e){ endDrag(e, true); });
 
-  // クリック位置を通る視線と、表示範囲の立体
+  // 位置を通る視線と、表示範囲の立体
   // （各軸0〜実効上限＝表示範囲と断面値の小さい方）の表面との
-  // 交点のうち一番手前のものを拾う。2滴刻みの格子点に丸め、
-  // 頂点モードで上限が奇数のときは上限値の面も候補に入る。
+  // 交点のうち一番手前のものを返す。立体の投影外ならnull。
+  // fine=true（タッチなぞり）は1滴刻みで丸めて滑らかに追従させ、
+  // false（マウスクリック）は従来どおり2滴刻みの格子点に丸める。
+  // tolPxは投影範囲の許容拡大（タッチ開始判定用）。
   function snapPicked(value, key, effMax){
     var values = gridValues[key];
     var best = 0, bestDist = Infinity;
@@ -1079,10 +1122,11 @@
     }
     return best;
   }
-  function pickSurface(px, py){
+  function surfaceHit(px, py, fine, tolPx){
     var s = scaleBase() * spacing / 100;
     var X = (px - viewW/2) / s;
     var U = (viewH/2 - py) / s;
+    var tol = tolPx ? tolPx / s : 0;
     var r = orient[0], u = orient[1], t = orient[2];
     // p = X*r + U*u + D*t （D未知）。各面の座標値になるDを解く。
     var base = [X*r[0] + U*u[0], X*r[1] + U*u[1], X*r[2] + U*u[2]];
@@ -1097,14 +1141,36 @@
         var D = (faceVal - base[axis]) / t[axis];
         var p = [base[0] + D*t[0], base[1] + D*t[1], base[2] + D*t[2]];
         for (var i=0;i<3;i++){
-          if (p[i] < -0.5 - 1e-9 || p[i] > hi[i] + 1e-9) return;
+          if (p[i] < -0.5 - tol - 1e-9 || p[i] > hi[i] + tol + 1e-9) return;
         }
         var drops = p.map(function(v, i){
-          return snapPicked((v + 0.5) * 40, keys[i], effArr[i]);
+          var raw = (v + 0.5) * 40;
+          if (fine){
+            return Math.max(0, Math.min(effArr[i], Math.round(raw)));
+          }
+          return snapPicked(raw, keys[i], effArr[i]);
         });
         if (!best || D > best.depth) best = { drops:drops, depth:D };
       });
     }
+    return best;
+  }
+  // 拾った配合を指定点へ。setValue経由なのでスライダー・数値・
+  // 読み出し・シンセがすべてリアルタイムに同期する。
+  // 値が変わったかどうかを返す。
+  function applyPicked(drops, pluck){
+    var changed = drops[0] !== state.c || drops[1] !== state.m ||
+                  drops[2] !== state.y;
+    if (changed){
+      setValue("c", drops[0], null);
+      setValue("m", drops[1], null);
+      setValue("y", drops[2], null);
+    }
+    if (pluck) playPluckIfNeeded();
+    return changed;
+  }
+  function pickSurface(px, py){
+    var best = surfaceHit(px, py, false, 0);
     if (!best){
       // 立体の外側を押した場合は、近くの表面点で代用する
       var near = null;
@@ -1120,10 +1186,7 @@
       best = near;
     }
     if (!best) return;
-    setValue("c", best.drops[0], null);
-    setValue("m", best.drops[1], null);
-    setValue("y", best.drops[2], null);
-    playPluckIfNeeded();
+    applyPicked(best.drops, true);
   }
 
 
