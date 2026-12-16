@@ -168,7 +168,6 @@
     font:inherit;font-size:13px;
   }
   .copy-btn:hover{border-color:var(--hover-line)}
-  .readout-note{color:var(--faint);font-size:12.5px;margin-left:auto;text-align:right}
   .synth-bar{
     display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;
     margin-top:20px;padding:16px 18px;
@@ -179,7 +178,6 @@
     padding:20px 20px 8px;
   }
   .panel h2{font-size:14px;font-weight:700;margin:0 0 4px;letter-spacing:.06em}
-  .panel .group-note{color:var(--faint);font-size:12.5px;margin:0 0 12px}
   .group{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
   .group:last-child{border-bottom:none;margin-bottom:4px}
 
@@ -299,7 +297,6 @@
     .recipe{font-size:13.5px;white-space:nowrap}
     .hex{font-size:17px}
     .copy-btn{min-height:32px;padding:4px 10px;font-size:12px;white-space:nowrap}
-    .readout-note{display:none}
     .panel{margin-top:20px}
   }
   @media (max-width:520px){
@@ -307,7 +304,6 @@
     .panel{padding:18px 16px 6px}
     .card{padding:18px 16px}
     .swatch{width:76px;height:44px}
-    .readout-note{margin-left:0;text-align:left;width:100%}
     .num-wrap input{width:58px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -342,14 +338,12 @@
             <button type="button" class="copy-btn" id="copyBtn">HEXをコピー</button>
           </div>
         </div>
-        <div class="readout-note">リングで明滅している点の色です<br />（W・K込み）</div>
       </div>
     </section>
 
     <aside class="panel" aria-label="操作パネル">
       <div class="group">
         <h2>指定点</h2>
-        <p class="group-note" id="pickNote">表面クリック／タッチでなぞっても移動します。</p>
 
         <div class="ctl" style="--acc:var(--cyan)">
           <div class="ctl-head"><span class="chip" style="background:#198ed0"></span><label for="range-c">C シアン</label><span class="max">0〜40滴</span></div>
@@ -380,8 +374,6 @@
       </div>
 
       <div class="group">
-        <h2>キューブ全体に足す</h2>
-        <p class="group-note">W・Kは全点に同じだけ足され、キューブ全体の色が変わります。</p>
 
         <div class="ctl" style="--acc:#d8d8de">
           <div class="ctl-head"><span class="chip" style="background:#f6f6f3"></span><label for="range-w">W ホワイト</label><span class="max">0〜1000滴</span></div>
@@ -401,7 +393,6 @@
       </div>
 
       <div class="group">
-        <h2>表示</h2>
 
         <div class="ctl" style="--acc:#7d7d8c">
           <div class="ctl-head"><label for="range-spacing">点の間隔</label></div>
@@ -936,14 +927,12 @@
 
   /* ---------- 頂点モード ---------- */
   var vertexBtn = document.getElementById("vertexModeBtn");
-  var pickNote = document.getElementById("pickNote");
   function updateVertexUI(){
     vertexBtn.setAttribute("aria-pressed", vertexMode ? "true" : "false");
     if (vertexMode){
       vertexBtn.textContent =
         "頂点モード中（範囲 C≦" + rangeMax.c +
         "・M≦" + rangeMax.m + "・Y≦" + rangeMax.y + "）";
-      pickNote.textContent = "表面クリック／タッチでなぞっても移動します（表示範囲内）。";
       canvas.setAttribute("aria-label",
         "頂点モード中。C0〜" + rangeMax.c + "滴、M0〜" + rangeMax.m +
         "滴、Y0〜" + rangeMax.y +
@@ -952,7 +941,6 @@
         "タッチでは枠外ドラッグで回転し、表面をなぞると指定点が追従します。");
     } else {
       vertexBtn.textContent = "頂点モードにする";
-      pickNote.textContent = "表面クリック／タッチでなぞっても移動します。";
       canvas.setAttribute("aria-label",
         "C・M・Y各0〜40滴の配合色を並べた立体キューブ。ドラッグで回転し、表面をクリックするとその配合が指定点になります。" +
         "タッチでは枠外ドラッグで回転し、表面をなぞると指定点が追従します。");
