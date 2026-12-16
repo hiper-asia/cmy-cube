@@ -181,7 +181,6 @@
     margin-top:20px;padding:16px 18px;
     background:var(--panel);border:1px solid var(--line);border-radius:18px;
   }
-
   .panel{
     background:var(--panel);border:1px solid var(--line);border-radius:18px;
     padding:20px 20px 8px;
@@ -292,6 +291,7 @@
   footer p{margin:0 0 2px}
   footer p:last-child{margin-bottom:0}
   footer a{color:var(--sub)}
+  .share-row{display:flex;justify-content:center;margin-top:22px}
 
   @media (max-width:900px){
     .layout{display:block}
@@ -485,6 +485,10 @@
     <p>本家『<a href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場</a>』とは関係のない非公式ファンツールです。</p>
     <p>予測式による表示で、ゲーム本体・実塗料とは差が出る場合があります。</p>
   </footer>
+
+  <div class="share-row">
+    <a class="game-link" href="https://twitter.com/intent/tweet?text=%E6%A8%A1%E5%9E%8B%E8%AA%BF%E8%89%B2%E9%81%93%E5%A0%B4%E3%81%AECMY%E9%85%8D%E5%90%88%E3%81%A7%E5%87%BA%E3%82%8B%E8%89%B2%E3%82%92%E3%80%81%E5%85%A8%E9%83%A8%E7%AB%8B%E4%BD%93%E3%81%AB%E3%81%97%E3%81%A6%E3%81%BF%E3%81%9F%E3%80%82%E9%AE%AE%E3%82%84%E3%81%8B%E3%81%AA%E3%81%AE%E3%81%AF%E8%A1%A8%E9%9D%A2%E3%81%A0%E3%81%91%E3%81%A7%E3%80%81%E4%B8%AD%E3%81%AF%E3%81%A0%E3%81%84%E3%81%9F%E3%81%84%E6%BF%81%E3%82%8B%E3%80%82&amp;url=https%3A%2F%2Fhiper-asia.github.io%2Fcmy-cube%2F" target="_blank" rel="noopener" aria-label="Xで共有する（投稿画面が別タブで開きます）">シェア</a>
+  </div>
 </div>
 
 <script>
@@ -911,7 +915,7 @@
     spacingVal.textContent = spacing + "%";
     fillTrack(spacingRange);
     drawStatic();
-    updateSynth();  // 点の間隔＝トレモロの速さ＋テンポ
+    updateSynth();  // 点の間隔＝テンポ（LFOとディレイも同期）
   });
   fillTrack(spacingRange);
 
@@ -935,7 +939,7 @@
       updateCutLabels();
       fillTrack(range);
       drawStatic();
-      updateSynth();  // 上限で切る＝音の天井
+      updateSynth();  // 上限で切る＝LFOの深さ（C:フィルター/M:コーラス/Y:トレモロ）
     });
     fillTrack(range);
   }
@@ -998,7 +1002,7 @@
   document.getElementById("surfaceOnly").addEventListener("change", function(e){
     surfaceOnly = e.target.checked;
     drawStatic();
-    updateSynth();  // ONでパッドを止め、表面クリックのプラック音色へ
+    updateSynth();  // ONでブレイク（パッド停止、リズム＋プラックのみ）
   });
 
   document.getElementById("resetColors").addEventListener("click", function(){
@@ -1124,26 +1128,36 @@
 
 
   /* ---------- シンセサイザーモード＆昼／夜の転調 ----------
-     昼（白背景）: C=Cメジャー / M=Eマイナー / Y=Gメジャー → 全部でCmaj9
-     夜（黒背景）: C=Aマイナー / M=Cメジャー / Y=Eマイナー → 全部でAm9
-     同じ音材料のまま重心が平行短調へ移る。
-     量＝音量（最初の数滴で急に立ち上がる）、上限で切る＝音の天井、
-     W＝フィルターを開く＋きらめき、K＝フィルターを閉じる＋サブベース、
-     点の間隔＝トレモロの速さ＋リズム隊のテンポ、表面だけ表示＝プラック音色、
-     頂点モード中は構成音をゆっくりアルペジオで弾く。
+     C・M・Yは各3和音、9音すべて異なるピッチで音域を分ける。
+     昼（白背景）: M=Em低音域(E2 G2 B2) / C=C中音域(C3 E3 G3) /
+                   Y=G高音域(D4 G4 B4) → 全部でCmaj9
+     夜（黒背景）: M=C低音域(C2 E2 G2) / C=Am中音域(A2 C3 E3) /
+                   Y=Em高音域(G3 B3 E4) → 全部でAm9
+     同じ音材料のまま重心が平行短調へ移り、背景切替で滑らかに移行する。
+     量＝音量（最初の数滴で急に立ち上がる）。
+     W＝ローパスのカットオフを開く＋レゾナンスを少し上げる、
+     K＝カットオフを閉じる＋ドライブ（軽いサチュレーション）。
+     上限で切る＝LFOの深さ（C上限:フィルター / M上限:コーラスの揺れ /
+     Y上限:トレモロ）。各40で最大、0でモジュレーションなし。
+     点の間隔＝テンポ（70〜110BPM、広いほど遅い）。LFO速度と
+     付点8分ピンポンディレイはテンポに同期する。
+     リズム隊（ハット8分・キック1/3拍・スネア2/4拍）は配合0でも
+     常時鳴り続け、配合総量でベースとハットの密度・音量が増える。
+     表面だけ表示＝ブレイク（パッド停止、リズム＋表面クリックの
+     プラックのみ、ハットはオープンでスネアが前に出る）。
+     頂点モード中は構成音をゆっくりアルペジオで弾く（リズムは止めない）。
      音色は三角波＋ノコギリ波レイヤー＋ステレオ逆相コーラスで
-     ストリングスマシン寄りにし、ローズ風EPを要所に重ねる。
-     フィルターのゆっくりしたうねりと全体のスウェルで動きを付け、
-     ベース／キック／ハイハットのリズム隊と付点8分ピンポンディレイで
-     グルーヴと奥行きを出す（表面だけ表示・頂点モードではリズム隊は休む）。 */
+     ストリングスマシン寄りにし、ローズ風EPを要所に重ねる。 */
   var VOICINGS = {
-    day:   { c:{ bass:36, notes:[48,52,55] },   // C2 + C3 E3 G3
-             m:{ bass:null, notes:[52,55,59] }, // E3 G3 B3
-             y:{ bass:null, notes:[55,59,62] } },// G3 B3 D4
-    night: { c:{ bass:33, notes:[45,48,52] },   // A1 + A2 C3 E3
-             m:{ bass:null, notes:[48,52,55] }, // C3 E3 G3
-             y:{ bass:null, notes:[52,55,59] } } // E3 G3 B3
+    day:   { m:{ notes:[40,43,47] },   // E2 G2 B2
+             c:{ notes:[48,52,55] },   // C3 E3 G3
+             y:{ notes:[62,67,71] } }, // D4 G4 B4
+    night: { m:{ notes:[36,40,43] },   // C2 E2 G2
+             c:{ notes:[45,48,52] },   // A2 C3 E3
+             y:{ notes:[55,59,64] } }  // G3 B3 E4
   };
+  // 音域ごとの音量バランス（低音域は太く、高音域は控えめに）
+  var COLOR_LEVEL = { m:1.05, c:1, y:0.72 };
   var NOTE_WEIGHTS = [1, 0.85, 0.75];
   var PC_ORDER = ["C","D","E","F","G","A","B"];
   var PC_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -1157,19 +1171,13 @@
   var arpIndex = 0;
 
   function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
-  function smooth01(v){ v = clamp01(v); return v*v*(3-2*v); }
   function midiFreq(midi){ return 440 * Math.pow(2, (midi-69)/12); }
   // 滴数→音量。色と同じく最初の数滴で一気に立ち上がる。
   function colorGainOf(drops){ return 1 - Math.exp(-drops/6); }
-  function cutOf(key){ return key === "c" ? cutC : (key === "m" ? cutM : cutY); }
-  // 音の天井: 上限40で3音全部、27付近で最高音、14付近で中音が
-  // フェードアウトし、0でその色は無音。境界は滑らかに。
-  function ceilingFactors(cut){
-    return [
-      smooth01(cut/4),
-      smooth01((cut-11)/6),
-      smooth01((cut-24)/6)
-    ];
+  // 上限スライダー＝LFOの深さ（0〜40 → 0〜1）
+  function lfoDepthOf(key){
+    var cut = key === "c" ? cutC : (key === "m" ? cutM : cutY);
+    return clamp01(cut / 40);
   }
   // 点の間隔→テンポ。間隔が狭いほど速く（110BPM）、広いほど遅く（70BPM）
   function currentBpm(){
@@ -1177,24 +1185,19 @@
     return Math.max(70, Math.min(110, bpm));
   }
   function wNormOf(){ return Math.log1p(state.w) / Math.log1p(1000); }
-  function kNormOf(){ return 1 - Math.exp(-state.k/5); }
+  function kNormOf(){ return 1 - Math.exp(-state.k/6); }
   function currentVoicing(){ return lightMode ? VOICINGS.day : VOICINGS.night; }
 
-  // 現在鳴る（はずの）構成音。level＝量×天井、weight＝音ごとの重み。
-  function activeNotes(includeBass, threshold){
+  // 現在鳴る（はずの）構成音。9音すべて異なるピッチ。
+  // level＝量、weight＝音ごとの重み。
+  function activeNotes(){
     var voicing = currentVoicing();
     var out = [];
     ["c","m","y"].forEach(function(key){
       var cg = colorGainOf(state[key]);
       if (cg <= 0.05) return;
-      var factors = ceilingFactors(cutOf(key));
-      if (includeBass && voicing[key].bass !== null && factors[0] > threshold){
-        out.push({ midi:voicing[key].bass, level:cg*factors[0], weight:0.55 });
-      }
       voicing[key].notes.forEach(function(midi, i){
-        if (factors[i] > threshold){
-          out.push({ midi:midi, level:cg*factors[i], weight:NOTE_WEIGHTS[i] });
-        }
+        out.push({ midi:midi, level:cg * COLOR_LEVEL[key], weight:NOTE_WEIGHTS[i] });
       });
     });
     return out;
@@ -1202,7 +1205,7 @@
 
   function updateChordName(){
     var pcs = {};
-    activeNotes(false, 0.3).forEach(function(n){
+    activeNotes().forEach(function(n){
       pcs[PC_NAMES[n.midi % 12]] = true;
     });
     var present = PC_ORDER.filter(function(pc){ return pcs[pc]; });
@@ -1251,49 +1254,51 @@
       return actx.createGain();
     }
 
-    // 全体のスウェル（呼吸するような数秒周期の上下）
+    // パッド／EP系のバス（リズム隊はsynthGainへ直接）
     var swellGain = actx.createGain();
-    swellGain.gain.value = 0.92;
+    swellGain.gain.value = 0.95;
     swellGain.connect(synthGain);
-    var swellLfo = actx.createOscillator();
-    swellLfo.type = "sine";
-    swellLfo.frequency.value = 0.11;
-    var swellDepth = actx.createGain();
-    swellDepth.gain.value = 0.08;
-    swellLfo.connect(swellDepth);
-    swellDepth.connect(swellGain.gain);
-    swellLfo.start();
 
+    // W/Kはフィルター系。Wで開いてレゾナンスが少し上がり、
+    // Kで閉じてドライブ（サチュレーション）が足される。
     var filter = actx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 900;
-    filter.Q.value = 0.6;
-    // フィルターのゆっくりしたうねり（深さはカットオフに比例させて更新）
+    filter.frequency.value = 700;
+    filter.Q.value = 0.7;
+    // C上限＝フィルターLFOの深さ（速度は1小節周期でテンポ同期）
     var filterLfo = actx.createOscillator();
     filterLfo.type = "sine";
-    filterLfo.frequency.value = 0.07;
+    filterLfo.frequency.value = 0.4;
     var filterLfoDepth = actx.createGain();
-    filterLfoDepth.gain.value = 280;
+    filterLfoDepth.gain.value = 0;
     filterLfo.connect(filterLfoDepth);
     filterLfoDepth.connect(filter.frequency);
     filterLfo.start();
 
+    // Kのドライブ。カーブはKの値が変わったときだけ作り直す。
+    var drive = actx.createWaveShaper();
+    drive.oversample = "2x";
+    var driveGain = actx.createGain();
+    driveGain.gain.value = 1;
+    filter.connect(drive);
+    drive.connect(driveGain);
+
     var dryGain = actx.createGain();
     dryGain.gain.value = 0.9;
-    filter.connect(dryGain);
+    driveGain.connect(dryGain);
     dryGain.connect(swellGain);
     var convolver = actx.createConvolver();
     convolver.buffer = makeImpulse(actx, 2.8, 2.6);
     var reverbGain = actx.createGain();
     reverbGain.gain.value = 0.38;
-    filter.connect(convolver);
+    driveGain.connect(convolver);
     convolver.connect(reverbGain);
     reverbGain.connect(swellGain);
 
     // 付点8分のピンポンディレイ（左右交互に跳ねて減衰）
     var delaySend = actx.createGain();
     delaySend.gain.value = 0.16;
-    filter.connect(delaySend);
+    driveGain.connect(delaySend);
     var delayReturn = actx.createGain();
     delayReturn.gain.value = 0.55;
     delayReturn.connect(swellGain);
@@ -1336,41 +1341,48 @@
       pan.connect(chorusGain);
       return delay;
     });
-    [[0.55, 0.0032], [0.87, 0.0016]].forEach(function(spec){
+    // M上限＝コーラスの揺れの深さ。速度はテンポ同期
+    // （2拍周期とその1.5倍）で、深さはupdateSynthで更新する。
+    var chorusLfos = [];
+    var chorusDepths = [];
+    [0.0032, 0.0016].forEach(function(baseDepth){
       var lfo = actx.createOscillator();
       lfo.type = "sine";
-      lfo.frequency.value = spec[0];
+      lfo.frequency.value = 0.7;
       var depthL = actx.createGain();
-      depthL.gain.value = spec[1];
+      depthL.gain.value = baseDepth;
       var depthR = actx.createGain();
-      depthR.gain.value = -spec[1];   // 右は逆相
+      depthR.gain.value = -baseDepth;   // 右は逆相
       lfo.connect(depthL);
       depthL.connect(chorusDelays[0].delayTime);
       lfo.connect(depthR);
       depthR.connect(chorusDelays[1].delayTime);
       lfo.start();
+      chorusLfos.push(lfo);
+      chorusDepths.push({ node:depthL, base:baseDepth });
+      chorusDepths.push({ node:depthR, base:-baseDepth });
     });
 
+    // Y上限＝トレモロの深さ（速度は付点4分周期でテンポ同期）
     var tremoloGain = actx.createGain();
-    tremoloGain.gain.value = 0.84;
+    tremoloGain.gain.value = 1;
     tremoloGain.connect(padGain);
-    var lfo = actx.createOscillator();
-    lfo.type = "sine";
-    lfo.frequency.value = 0.8;
-    var lfoDepth = actx.createGain();
-    lfoDepth.gain.value = 0.16;
-    lfo.connect(lfoDepth);
-    lfoDepth.connect(tremoloGain.gain);
-    lfo.start();
+    var tremoloLfo = actx.createOscillator();
+    tremoloLfo.type = "sine";
+    tremoloLfo.frequency.value = 1;
+    var tremoloDepth = actx.createGain();
+    tremoloDepth.gain.value = 0;
+    tremoloLfo.connect(tremoloDepth);
+    tremoloDepth.connect(tremoloGain.gain);
+    tremoloLfo.start();
 
     // 持続パッドの声部（三角波2基を±6セントデチューン＋
-    // ローパスで丸めたノコギリ波レイヤー＋きらめき用サイン波）
+    // ローパスで丸めたノコギリ波レイヤー）。各色3音・計9音。
     var voicing = currentVoicing();
     var voices = [];
     ["c","m","y"].forEach(function(key){
-      var indices = voicing[key].bass !== null ? [-1,0,1,2] : [0,1,2];
-      indices.forEach(function(index){
-        var midi = index < 0 ? voicing[key].bass : voicing[key].notes[index];
+      [0,1,2].forEach(function(index){
+        var midi = voicing[key].notes[index];
         var gain = actx.createGain();
         gain.gain.value = 0;
         gain.connect(tremoloGain);
@@ -1401,48 +1413,42 @@
         sawFilter.connect(sawGain);
         sawGain.connect(tremoloGain);
         sawOsc.start();
-        var sparkleOsc = null, sparkleGain = null;
-        if (index >= 0){
-          sparkleOsc = actx.createOscillator();
-          sparkleOsc.type = "sine";
-          sparkleOsc.frequency.value = midiFreq(midi) * 2;
-          sparkleGain = actx.createGain();
-          sparkleGain.gain.value = 0;
-          sparkleOsc.connect(sparkleGain);
-          sparkleGain.connect(tremoloGain);
-          sparkleOsc.start();
-        }
         voices.push({ color:key, index:index, oscs:oscs, gain:gain,
-                      sawOsc:sawOsc, sawFilter:sawFilter, sawGain:sawGain,
-                      sparkleOsc:sparkleOsc, sparkleGain:sparkleGain });
+                      sawOsc:sawOsc, sawFilter:sawFilter, sawGain:sawGain });
       });
     });
-
-    // Kのサブベース（リバーブには送らない）
-    var subOsc = actx.createOscillator();
-    subOsc.type = "sine";
-    subOsc.frequency.value = midiFreq(lightMode ? 36 : 33);
-    var subGain = actx.createGain();
-    subGain.gain.value = 0;
-    subOsc.connect(subGain);
-    subGain.connect(synthGain);
-    subOsc.start();
 
     // ハイハット用ノイズ
     var noiseBuffer = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
     var noiseData = noiseBuffer.getChannelData(0);
     for (var i=0;i<noiseData.length;i++) noiseData[i] = Math.random()*2-1;
 
-    audio = { ctx:actx, filter:filter, filterLfoDepth:filterLfoDepth,
+    audio = { ctx:actx, filter:filter, filterLfo:filterLfo,
+              filterLfoDepth:filterLfoDepth,
+              drive:drive, driveGain:driveGain, lastDriveK:-1,
               reverbGain:reverbGain, chorusGain:chorusGain,
+              chorusLfos:chorusLfos, chorusDepths:chorusDepths,
               delayL:delayL.delay, delayR:delayR.delay,
-              synthGain:synthGain, padGain:padGain, lfo:lfo,
-              voices:voices, subOsc:subOsc, subGain:subGain,
-              noiseBuffer:noiseBuffer,
+              synthGain:synthGain, padGain:padGain,
+              tremoloGain:tremoloGain, tremoloLfo:tremoloLfo,
+              tremoloDepth:tremoloDepth,
+              voices:voices, noiseBuffer:noiseBuffer,
               step:0, bar:0, nextStepTime:0 };
     setInterval(arpTick, 560);
     setInterval(grooveTick, 25);
     return true;
+  }
+
+  // Kのドライブカーブ（軽いサチュレーション）。amount 0で素通し。
+  function makeDriveCurve(amount){
+    var n = 1024;
+    var curve = new Float32Array(n);
+    var drive = 1 + amount * 14;
+    for (var i=0;i<n;i++){
+      var x = i/(n-1)*2 - 1;
+      curve[i] = (1 + drive) * x / (1 + drive * Math.abs(x)) / (1 + amount*0.6);
+    }
+    return curve;
   }
 
   // 全コントロールの現在値を音へ反映する（滑らかに）。
@@ -1453,60 +1459,73 @@
     var t = actx.currentTime;
     var voicing = currentVoicing();
     var wN = wNormOf(), kN = kNormOf();
-    var sparkleAmt = Math.pow(wN, 1.5);
+    var bpm = currentBpm();
 
     audio.voices.forEach(function(v){
-      var midi = v.index < 0 ? voicing[v.color].bass : voicing[v.color].notes[v.index];
+      var midi = voicing[v.color].notes[v.index];
       var freq = midiFreq(midi);
       // 昼／夜の転調は周波数を滑らかに滑らせて切り替える
       v.oscs.forEach(function(osc){
         osc.frequency.setTargetAtTime(freq, t, 0.28);
       });
       var cg = colorGainOf(state[v.color]);
-      var factor = ceilingFactors(cutOf(v.color))[v.index < 0 ? 0 : v.index];
-      var weight = v.index < 0 ? 0.55 : NOTE_WEIGHTS[v.index];
-      var level = 0.033 * cg * factor * weight;
+      var level = 0.034 * cg * COLOR_LEVEL[v.color] * NOTE_WEIGHTS[v.index];
       v.gain.gain.setTargetAtTime(level, t, 0.09);
       // ノコギリ波レイヤーは薄く。転調にも滑らかに追従する
       v.sawOsc.frequency.setTargetAtTime(freq, t, 0.28);
       v.sawFilter.frequency.setTargetAtTime(
-        Math.max(500, Math.min(3600, freq * (v.index < 0 ? 4 : 6))), t, 0.12);
-      v.sawGain.gain.setTargetAtTime(level * (v.index < 0 ? 0.22 : 0.34), t, 0.09);
-      if (v.sparkleOsc){
-        v.sparkleOsc.frequency.setTargetAtTime(freq*2, t, 0.28);
-        v.sparkleGain.gain.setTargetAtTime(level * 0.5 * sparkleAmt, t, 0.12);
-      }
+        Math.max(450, Math.min(4200, freq * 6)), t, 0.12);
+      v.sawGain.gain.setTargetAtTime(level * 0.34, t, 0.09);
     });
 
-    // Wで開き、Kで閉じる。夜は少し閉じ気味。
-    var base = lightMode ? 1250 : 900;
-    var cutoff = base * (1 + 5*sparkleAmt) / (1 + 6*kN);
-    cutoff = Math.max(170, Math.min(9000, cutoff));
+    // W/K＝フィルター系。Wは対数カーブでカットオフを開き（最大で約11倍）
+    // レゾナンスを少し上げる。Kはカットオフを閉じてドライブを足す。
+    // 夜は少し閉じ気味。
+    var base = lightMode ? 820 : 680;
+    var cutoff = base * Math.pow(11, wN) / (1 + 5.5*kN);
+    cutoff = Math.max(120, Math.min(10000, cutoff));
     audio.filter.frequency.setTargetAtTime(cutoff, t, 0.12);
-    // うねりの深さはカットオフに比例（閉じているときは暴れない）
-    audio.filterLfoDepth.gain.setTargetAtTime(cutoff * 0.32, t, 0.3);
+    audio.filter.Q.setTargetAtTime(0.7 + 2.8*wN, t, 0.15);
+    if (audio.lastDriveK !== state.k){
+      audio.lastDriveK = state.k;
+      audio.drive.curve = makeDriveCurve(kN);
+    }
+    audio.driveGain.gain.setTargetAtTime(1 - 0.3*kN, t, 0.12);
+
+    // 上限＝LFOの深さ。速度はすべてテンポ同期。
+    // C上限：フィルターLFO（1小節周期、深さはカットオフに比例）
+    audio.filterLfo.frequency.setTargetAtTime(bpm/240, t, 0.2);
+    audio.filterLfoDepth.gain.setTargetAtTime(
+      cutoff * 0.65 * lfoDepthOf("c"), t, 0.15);
+    // M上限：コーラスの揺れ（2拍周期とその1.5倍）
+    var chorusDepth = lfoDepthOf("m");
+    audio.chorusLfos[0].frequency.setTargetAtTime(bpm/120, t, 0.2);
+    audio.chorusLfos[1].frequency.setTargetAtTime(bpm/80, t, 0.2);
+    audio.chorusDepths.forEach(function(d){
+      d.node.gain.setTargetAtTime(d.base * chorusDepth * 1.3, t, 0.15);
+    });
+    // Y上限：トレモロ（付点4分周期）
+    var tremoloAmt = 0.38 * lfoDepthOf("y");
+    audio.tremoloLfo.frequency.setTargetAtTime(bpm/90, t, 0.2);
+    audio.tremoloGain.gain.setTargetAtTime(1 - tremoloAmt/2, t, 0.15);
+    audio.tremoloDepth.gain.setTargetAtTime(tremoloAmt/2, t, 0.15);
+
     audio.reverbGain.gain.setTargetAtTime(lightMode ? 0.16 : 0.38, t, 0.3);
-    audio.chorusGain.gain.setTargetAtTime(lightMode ? 0.42 : 0.55, t, 0.3);
-    // ピンポンディレイは付点8分＝テンポ連動
-    var dottedEighth = 60 / currentBpm() * 0.75;
+    audio.chorusGain.gain.setTargetAtTime(
+      (lightMode ? 0.42 : 0.55) * (0.35 + 0.65*chorusDepth), t, 0.3);
+    // ピンポンディレイは付点8分＝テンポ同期（点の間隔で変わる）
+    var dottedEighth = 60 / bpm * 0.75;
     audio.delayL.delayTime.setTargetAtTime(dottedEighth, t, 0.1);
     audio.delayR.delayTime.setTargetAtTime(dottedEighth, t, 0.1);
 
-    // 点の間隔が広いほどトレモロはゆっくり
-    var rate = 1.7 * Math.pow(0.22, (spacing - 80) / 65);
-    audio.lfo.frequency.setTargetAtTime(rate, t, 0.2);
-
+    // 表面だけ表示＝ブレイク：パッドを止める（リズムは止めない）
     audio.padGain.gain.setTargetAtTime(surfaceOnly ? 0 : 1, t, 0.18);
     audio.synthGain.gain.setTargetAtTime(synthOn ? 0.9 : 0, t, synthOn ? 0.3 : 0.16);
-
-    var maxCg = Math.max(colorGainOf(state.c), colorGainOf(state.m), colorGainOf(state.y));
-    audio.subOsc.frequency.setTargetAtTime(midiFreq(lightMode ? 36 : 33), t, 0.28);
-    audio.subGain.gain.setTargetAtTime(0.15 * kN * maxCg, t, 0.12);
   }
 
   // ローズ風EPの1音（サイン基音＋三角波＋ティンの倍音が減衰する）。
   // 表面クリック／アルペジオ／リズム隊の和音スタブ共用。
-  function pluckNote(midi, peak, decay, sparklePeak, when){
+  function pluckNote(midi, peak, decay, when){
     if (!audio || peak <= 0.0005) return;
     var actx = audio.ctx;
     var t = when || actx.currentTime;
@@ -1550,28 +1569,16 @@
     tineGain.connect(audio.filter);
     tineOsc.start(t);
     tineOsc.stop(t + decay + 0.1);
-    if (sparklePeak > 0.0005){
-      var sOsc = actx.createOscillator();
-      sOsc.type = "sine";
-      sOsc.frequency.value = freq * 2;
-      var sGain = actx.createGain();
-      sGain.gain.setValueAtTime(0.0001, t);
-      sGain.gain.exponentialRampToValueAtTime(sparklePeak, t + 0.01);
-      sGain.gain.exponentialRampToValueAtTime(0.0001, t + decay * 0.7);
-      sOsc.connect(sGain);
-      sGain.connect(audio.filter);
-      sOsc.start(t);
-      sOsc.stop(t + decay + 0.1);
-    }
   }
 
-  /* ---------- リズム隊 ----------
-     16分グリッド＋スイング55%。キックは1・3拍に控えめ、
-     ハイハットは8分（裏拍アクセント）、ベースはルートを
-     シンコペーション気味に刻み、配合総量が多いほど
-     オクターブ跳躍や5度・アプローチ音が増える。
-     EPの和音スタブは小節頭と要所に薄く。
-     表面だけ表示・頂点モードでは休む。 */
+  /* ---------- リズム隊（常時） ----------
+     16分グリッド＋スイング55%。シンセONなら配合0でも
+     ハイハット8分・キック1/3拍・スネア2/4拍が鳴り続ける。
+     ベースはルート（昼C/夜A）を刻み、配合総量が多いほど
+     ハットの16分ゴーストやベースの跳躍・経過音が増える。
+     EPの和音スタブは小節頭と要所に薄く（ブレイク／頂点では休む）。
+     表面だけ表示＝ブレイクではハットがオープンになり
+     スネアが前に出る。頂点モードでもリズムは止めない。 */
   function kickNote(t, peak){
     var actx = audio.ctx;
     var osc = actx.createOscillator();
@@ -1587,7 +1594,7 @@
     osc.start(t);
     osc.stop(t + 0.3);
   }
-  function hatNote(t, peak, open){
+  function hatNote(t, peak, decay){
     var actx = audio.ctx;
     var src = actx.createBufferSource();
     src.buffer = audio.noiseBuffer;
@@ -1596,7 +1603,6 @@
     hp.type = "highpass";
     hp.frequency.value = 7500;
     var gain = actx.createGain();
-    var decay = open ? 0.22 : 0.045;
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
@@ -1605,6 +1611,38 @@
     gain.connect(audio.synthGain);
     src.start(t, Math.random() * 0.5);
     src.stop(t + decay + 0.05);
+  }
+  function snareNote(t, peak){
+    var actx = audio.ctx;
+    var src = actx.createBufferSource();
+    src.buffer = audio.noiseBuffer;
+    src.loop = true;
+    var bp = actx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1900;
+    bp.Q.value = 0.8;
+    var gain = actx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(audio.synthGain);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 0.2);
+    // 胴鳴り
+    var body = actx.createOscillator();
+    body.type = "triangle";
+    body.frequency.setValueAtTime(195, t);
+    body.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+    var bodyGain = actx.createGain();
+    bodyGain.gain.setValueAtTime(0.0001, t);
+    bodyGain.gain.exponentialRampToValueAtTime(Math.max(peak * 0.55, 0.0002), t + 0.004);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    body.connect(bodyGain);
+    bodyGain.connect(audio.synthGain);
+    body.start(t);
+    body.stop(t + 0.12);
   }
   function bassNote(t, midi, peak){
     var actx = audio.ctx;
@@ -1639,56 +1677,64 @@
     saw.stop(t + 0.32);
   }
   function epChord(t, scale){
-    var byMidi = {};
-    activeNotes(false, 0.15).forEach(function(n){
-      if (!byMidi[n.midi] || n.level > byMidi[n.midi].level) byMidi[n.midi] = n;
-    });
-    var sparkleAmt = Math.pow(wNormOf(), 1.5);
-    Object.keys(byMidi).forEach(function(k){
-      var n = byMidi[k];
-      pluckNote(n.midi, 0.02 * n.level * scale, 2.4,
-                0.01 * n.level * sparkleAmt, t);
+    activeNotes().forEach(function(n){
+      pluckNote(n.midi, 0.022 * n.level * n.weight * scale, 2.4, t);
     });
   }
   function scheduleStep(step, bar, t0){
     var cgSum = colorGainOf(state.c) + colorGainOf(state.m) + colorGainOf(state.y);
-    var maxCg = Math.max(colorGainOf(state.c), colorGainOf(state.m), colorGainOf(state.y));
-    if (maxCg < 0.04) return;
-    var intensity = clamp01(cgSum / 2.4);   // 配合総量で動きと音量が増す
+    var intensity = clamp01(cgSum / 2.4);   // 配合総量で密度と音量が増す
+    var drumLevel = 0.5 + 0.5 * intensity;   // 配合0でもリズムは鳴る
     var stepDur = 60 / currentBpm() / 4;
     // スイング55%：裏の16分を少し遅らせる
     var t = t0 + (step % 2 === 1 ? stepDur * 0.1 : 0);
 
     if (step === 0 || step === 8){
-      kickNote(t, 0.14 * (0.4 + 0.6 * intensity) * maxCg);
+      kickNote(t, 0.15 * drumLevel);
+    } else if (step === 10 && intensity > 0.7){
+      kickNote(t, 0.09 * drumLevel);
+    }
+    if (step === 4 || step === 12){
+      // 2・4拍のスネア。ブレイクでは少し前に出す。
+      snareNote(t, (surfaceOnly ? 0.085 : 0.05) * drumLevel);
+    } else if (step === 15 && intensity > 0.65){
+      snareNote(t, 0.02 * drumLevel);   // ゴースト
     }
     if (step % 2 === 0){
       var accent = step % 4 === 2;
-      var open = step === 14 && intensity > 0.5;
-      hatNote(t, (accent ? 0.05 : 0.028) * (0.3 + 0.7 * intensity) * maxCg, open);
+      // ブレイクではオープンハット（長め）、通常はクローズ中心
+      var decay = surfaceOnly ? (accent ? 0.26 : 0.13)
+                : (step === 14 && intensity > 0.5 ? 0.22 : 0.045);
+      hatNote(t, (accent ? 0.05 : 0.03) * drumLevel * (surfaceOnly ? 1.15 : 1), decay);
+    } else if (intensity > 0.5){
+      hatNote(t, 0.015 * intensity, 0.03);   // 16分のゴーストで密度アップ
     }
-    // ベース：ルート中心、総量が増えると跳躍と経過音が増える
-    var root = lightMode ? 36 : 33;   // 昼C / 夜A
+    // ベース：ルート中心、総量が増えると音数と跳躍が増える
+    var root = lightMode ? 36 : 33;   // 昼C2 / 夜A1
     var bassMidi = null, vel = 0;
     if (step === 0){ bassMidi = root; vel = 1; }
     else if (step === 8){ bassMidi = root; vel = 0.9; }
-    else if (step === 6){ bassMidi = intensity > 0.55 ? root + 12 : root; vel = 0.65; }
-    else if (step === 14){ bassMidi = intensity > 0.3 ? root + 7 : root; vel = 0.7; }
+    else if (step === 6 && intensity > 0.2){ bassMidi = intensity > 0.55 ? root + 12 : root; vel = 0.65; }
+    else if (step === 14 && intensity > 0.35){ bassMidi = root + 7; vel = 0.7; }
     else if (step === 3 && intensity > 0.45){ bassMidi = intensity > 0.7 ? root + 12 : root; vel = 0.55; }
     else if (step === 11 && intensity > 0.6){ bassMidi = root + (lightMode ? 11 : 10); vel = 0.5; }
     else if (step === 10 && intensity > 0.75){ bassMidi = root + 7; vel = 0.45; }
     if (bassMidi !== null){
-      bassNote(t, bassMidi, 0.11 * vel * (0.35 + 0.65 * maxCg));
+      bassNote(t, bassMidi, 0.11 * vel * (0.5 + 0.5 * intensity));
     }
-    // EPの和音スタブ（小節頭＋シンコペーションの要所）
-    if (step === 0) epChord(t, 1);
-    else if (step === 7 && intensity > 0.2) epChord(t, 0.7);
-    else if (step === 10 && bar % 2 === 1 && intensity > 0.45) epChord(t, 0.6);
+    // EPの和音スタブ（小節頭＋シンコペーションの要所）。
+    // ブレイク／頂点モードではプラック／アルペジオに譲る。
+    if (!surfaceOnly && !vertexMode){
+      if (step === 0) epChord(t, 1);
+      else if (step === 7 && intensity > 0.2) epChord(t, 0.7);
+      else if (step === 10 && bar % 2 === 1 && intensity > 0.45) epChord(t, 0.6);
+    }
   }
   function grooveTick(){
     if (!audio) return;
-    if (!synthOn || surfaceOnly || vertexMode){
-      // 休んでいる間は小節頭にリセットし、再開時に頭から入る
+    if (!synthOn){
+      // OFFの間は小節頭にリセットし、再開時に頭から入る。
+      // 表面だけ表示・頂点モードでもリズムは止めない。
       audio.step = 0;
       audio.bar = 0;
       audio.nextStepTime = audio.ctx.currentTime + 0.06;
@@ -1707,32 +1753,24 @@
     }
   }
 
-  // 表面だけ表示中は、表面クリックでその配合の和音をプラックで鳴らす
+  // ブレイク中は、表面クリックでその配合の和音をプラックで鳴らす
   function playPluckIfNeeded(){
     if (!synthOn || !audio || !surfaceOnly) return;
     var decay = lightMode ? 1.7 : 2.3;
-    var sparkleAmt = Math.pow(wNormOf(), 1.5);
-    activeNotes(true, 0.01).forEach(function(n){
-      pluckNote(n.midi, 0.08 * n.level * n.weight, decay,
-                0.04 * n.level * sparkleAmt);
+    activeNotes().forEach(function(n){
+      pluckNote(n.midi, 0.09 * n.level * n.weight, decay);
     });
   }
 
-  // 頂点モード中は構成音をゆっくりアルペジオで繰り返す
+  // 頂点モード中は構成音をゆっくりアルペジオで繰り返す（リズムは常時）
   function arpTick(){
     if (!synthOn || !audio || !vertexMode) return;
-    var byMidi = {};
-    activeNotes(false, 0.3).forEach(function(n){
-      if (!byMidi[n.midi] || n.level > byMidi[n.midi].level) byMidi[n.midi] = n;
-    });
-    var notes = Object.keys(byMidi).map(function(k){ return byMidi[k]; })
-      .sort(function(a,b){ return a.midi - b.midi; });
+    var notes = activeNotes().sort(function(a,b){ return a.midi - b.midi; });
     if (!notes.length) return;
     var note = notes[arpIndex % notes.length];
     arpIndex++;
-    var sparkleAmt = Math.pow(wNormOf(), 1.5);
-    pluckNote(note.midi, 0.07 * note.level, lightMode ? 1.3 : 1.8,
-              0.03 * note.level * sparkleAmt);
+    pluckNote(note.midi, 0.075 * note.level * note.weight,
+              lightMode ? 1.3 : 1.8);
   }
   vertexBtn.addEventListener("click", function(){ arpIndex = 0; });
 
