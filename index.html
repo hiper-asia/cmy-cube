@@ -203,7 +203,6 @@
     background:linear-gradient(90deg, rgba(25,142,208,.28), rgba(203,25,105,.24), rgba(250,205,25,.20));
     font-weight:700;
   }
-  .vertex-note{color:var(--faint);font-size:12.5px;line-height:1.55;margin:0}
 
   .below{margin-top:20px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
@@ -325,8 +324,8 @@
           </div>
         </div>
 
-        <button type="button" class="reset-btn vertex-btn" id="vertexModeBtn" aria-pressed="false" aria-describedby="vertexNote">頂点モードにする</button>
-        <p class="vertex-note" id="vertexNote" aria-live="polite">今のC・M・Yの範囲内だけ色付きで表示し、指定点をその立体の頂点にします。ONの間は配合に追従します。軸は0〜40のままです。</p>
+        <button type="button" class="reset-btn vertex-btn" id="vertexModeBtn" aria-pressed="false">頂点モードにする</button>
+        <button type="button" class="reset-btn" id="resetColors">クリア</button>
       </div>
 
       <div class="group">
@@ -390,7 +389,6 @@
           <input type="checkbox" id="surfaceOnly" aria-label="表面だけ表示" />
         </label>
 
-        <button type="button" class="reset-btn" id="resetColors">色を全部白に戻す</button>
         <button type="button" class="reset-btn" id="resetView">視点を戻す</button>
       </div>
     </aside>
@@ -871,7 +869,6 @@
 
   /* ---------- 頂点モード ---------- */
   var vertexBtn = document.getElementById("vertexModeBtn");
-  var vertexNote = document.getElementById("vertexNote");
   var gridHint = document.getElementById("gridHint");
   var pickNote = document.getElementById("pickNote");
   function updateVertexUI(){
@@ -880,10 +877,6 @@
       vertexBtn.textContent =
         "頂点モード中（範囲 C≦" + rangeMax.c +
         "・M≦" + rangeMax.m + "・Y≦" + rangeMax.y + "）";
-      vertexNote.textContent =
-        "色付きの点はこの範囲内だけです。C・M・Yを動かすと範囲も" +
-        "追従して広がったり縮んだりし、指定点は常にその立体の頂点にあります。" +
-        "もう一度押すと解除して全範囲表示に戻ります。";
       gridHint.textContent =
         "範囲内のみ表示・2滴刻み・" + points.length.toLocaleString("ja-JP") + "点";
       pickNote.textContent = "表面クリックでも移動します（表示範囲内・2滴刻み）。";
@@ -894,9 +887,6 @@
         "ドラッグで回転し、表面をクリックするとその配合が指定点になります。");
     } else {
       vertexBtn.textContent = "頂点モードにする";
-      vertexNote.textContent =
-        "今のC・M・Yの範囲内だけ色付きで表示し、指定点をその立体の頂点にします。" +
-        "ONの間は配合に追従します。軸は0〜40のままです。";
       gridHint.textContent = "点は2滴刻み・全9,261点";
       pickNote.textContent = "表面クリックでも移動します（2滴刻み）。";
       canvas.setAttribute("aria-label",
