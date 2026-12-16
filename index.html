@@ -316,8 +316,8 @@
   <header>
     <h1>模型調色道場 <span class="c">C</span><span class="m">M</span><span class="y">Y</span>キューブ</h1>
     <div class="head-links">
-      <a class="game-link" href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場（本家ゲーム）↗</a>
-      <span class="unofficial">※本家とは関係のない非公式ツールです</span>
+      <a class="game-link" href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場↗</a>
+      <span class="unofficial">※『模型調色道場』とは関係のない非公式ツールです</span>
       <button type="button" class="head-btn" id="bgToggle" aria-pressed="false" aria-label="背景を白に切り替える">背景：黒</button>
     </div>
   </header>
@@ -457,7 +457,7 @@
 
   <footer>
     <p>作った人：ハイパーアジア（<a href="https://x.com/hiper_asia" target="_blank" rel="noopener">@hiper_asia</a>）／使用AI：Muse</p>
-    <p>本家『<a href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場</a>』とは関係のない非公式ファンツールです。</p>
+    <p>『<a href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場</a>』とは関係のない非公式ファンツールです。</p>
     <p>予測式による表示で、ゲーム本体・実塗料とは差が出る場合があります。</p>
   </footer>
 
@@ -1176,15 +1176,17 @@
   }
 
 
-  /* ---------- シンセサイザーモード＆昼／夜の転調 ----------
+  /* ---------- シンセサイザーモード＆昼／夜の中心移動 ----------
      C・M・Yは各3和音、9音すべて異なるピッチで音域を分ける。
-     昼（白背景）: M=Em低音域(E2 G2 B2) / C=D中音域(D3 F#3 A3) /
-                   Y=C高音域(C4 E4 G4) → 全部でCmaj13#11
-                   （構成音 C E G B D F# A）
-     夜（黒背景）: M=Am低音域(A2 C3 E3) / C=G中音域(G3 B3 D4) /
-                   Y=F#dim高音域(F#4 A4 C5) → 全部でAm13
-                   （構成音 A C E G B D F#）
-     同じ音材料のまま重心が平行短調へ移り、背景切替で滑らかに移行する。
+       C（低音域）: A2 E3 G#3
+       M（中音域）: C#4 E4 G#4
+       Y（高音域）: B4 D#5 F#5
+     構成音は A B C# D# E F# G# の7音。
+     昼（白背景）はベースと重心がAで、全部そろうとAmaj13#11（Aリディアン）。
+     夜（黒背景）は9音そのままにベースと重心がF#へ移り、
+     平行短調のF#m13（F#ドリアン）として聴こえる。
+     背景切替では音自体は動かさず、ベース・残響・フィルターの
+     明るさで中心だけを移す。
      量＝音量（最初の数滴で急に立ち上がる）。
      W＝ローパスのカットオフを開く＋レゾナンスを少し上げる、
      K＝カットオフを閉じる＋ドライブ（軽いサチュレーション）。
@@ -1201,28 +1203,26 @@
      主役は色ごとにタイミングをずらしたアルペジオ（scheduleStep参照）。
      音色はローズ風EPのアルペジオ＋薄いパッド（三角波＋ノコギリ波
      レイヤー＋ステレオ逆相コーラス）の残響程度。 */
-  var VOICINGS = {
-    day:   { m:{ notes:[40,43,47] },   // E2 G2 B2
-             c:{ notes:[50,54,57] },   // D3 F#3 A3
-             y:{ notes:[60,64,67] } }, // C4 E4 G4
-    night: { m:{ notes:[45,48,52] },   // A2 C3 E3
-             c:{ notes:[55,59,62] },   // G3 B3 D4
-             y:{ notes:[66,69,72] } }  // F#4 A4 C5
+  // 昼夜で共通のボイシング。背景で変わるのは中心（ベース）だけ。
+  var VOICING = {
+    c:{ notes:[45,52,56] },   // A2 E3 G#3
+    m:{ notes:[61,64,68] },   // C#4 E4 G#4
+    y:{ notes:[71,75,78] }    // B4 D#5 F#5
   };
-  // 音域ごとの音量バランス（低音域は太く、高音域は控えめに）
-  var COLOR_LEVEL = { m:1.05, c:1, y:0.72 };
-  var NOTE_WEIGHTS = [1, 0.85, 0.75];
-  var PC_ORDER = ["C","D","E","F","F#","G","A","B"];
-  var PC_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-  // キーはPC_ORDER順に並べた構成音。全部入りの集合は昼夜で同じ
-  // 音材料になるため、updateChordName側で昼=Cmaj13#11／夜=Am13に分ける。
-  var CHORD_MAP = {
-    // 昼の部分集合
-    "EGB":"Em", "DF#A":"D", "CEG":"C",
-    "DEF#GAB":"Em11", "CEGB":"Cmaj7", "CDEF#GA":"C6/9#11",
-    // 夜の部分集合
-    "CEA":"Am", "DGB":"G", "CF#A":"F#dim",
-    "CDEGAB":"Am11", "CEF#A":"Am6", "CDF#GAB":"Gmaj11"
+  // 音域ごとの音量バランス（低音域は太く、B4〜F#5の高音域は控えめに）
+  var COLOR_LEVEL = { c:1.05, m:1, y:0.62 };
+  var NOTE_WEIGHTS = [1, 0.88, 0.78];
+  // 和音表示。キーは鳴っている色の組み合わせ（c/m/yの順）。
+  // 単色のM（C#m）とY（B）は完成した三和音なのでそのまま示し、
+  // 3度を欠くCと、2色以上の組み合わせは中心（昼A／夜F#）で読む。
+  // 夜のcm・cはF#が色の中に無く、ベースのF#を補って読む名前。
+  var CHORD_NAMES = {
+    day:   { c:"Amaj7(no3)", m:"C#m", y:"B",
+             cm:"Amaj7", cy:"Amaj13#11(no3)", my:"Amaj13#11(no root)",
+             cmy:"Amaj13#11" },
+    night: { c:"F#m9(no5)", m:"C#m", y:"B",
+             cm:"F#m9", cy:"F#m13", my:"F#m13(no b3)",
+             cmy:"F#m13" }
   };
   var synthOn = false;
   var audio = null;
@@ -1245,7 +1245,7 @@
   }
   function wNormOf(){ return Math.log1p(state.w) / Math.log1p(1000); }
   function kNormOf(){ return 1 - Math.exp(-state.k/6); }
-  function currentVoicing(){ return lightMode ? VOICINGS.day : VOICINGS.night; }
+  function currentVoicing(){ return VOICING; }
 
   // 現在鳴る（はずの）構成音。9音すべて異なるピッチ。
   // level＝量、weight＝音ごとの重み。
@@ -1263,16 +1263,13 @@
   }
 
   function updateChordName(){
-    var pcs = {};
-    activeNotes().forEach(function(n){
-      pcs[PC_NAMES[n.midi % 12]] = true;
-    });
-    var present = PC_ORDER.filter(function(pc){ return pcs[pc]; });
-    var key = present.join("");
-    // 全部入り（C D E F# G A B）は昼夜で同じ音材料。重心で名前が変わる。
-    var name = !present.length ? "—"
-      : key === "CDEF#GAB" ? (lightMode ? "Cmaj13#11" : "Am13")
-      : (CHORD_MAP[key] || present.join("・"));
+    // 鳴る色の組み合わせで引く（量の判定はactiveNotesと同じ閾値）。
+    var key = ["c","m","y"].filter(function(color){
+      return colorGainOf(state[color]) > 0.05;
+    }).join("");
+    var name = key
+      ? (lightMode ? CHORD_NAMES.day : CHORD_NAMES.night)[key]
+      : "—";
     document.getElementById("chordName").textContent = name;
   }
 
@@ -1533,7 +1530,7 @@
     audio.voices.forEach(function(v){
       var midi = voicing[v.color].notes[v.index];
       var freq = midiFreq(midi);
-      // 昼／夜の転調は周波数を滑らかに滑らせて切り替える
+      // 9音は昼夜共通。背景切替でパッドの音自体は動かない
       v.oscs.forEach(function(osc){
         osc.frequency.setTargetAtTime(freq, t, 0.28);
       });
@@ -1541,7 +1538,7 @@
       // パッドは残響程度に薄く。主役はアルペジオ（scheduleStep）。
       var level = 0.011 * cg * COLOR_LEVEL[v.color] * NOTE_WEIGHTS[v.index];
       v.gain.gain.setTargetAtTime(level, t, 0.09);
-      // ノコギリ波レイヤーは薄く。転調にも滑らかに追従する
+      // ノコギリ波レイヤーは薄く重ねる
       v.sawOsc.frequency.setTargetAtTime(freq, t, 0.28);
       v.sawFilter.frequency.setTargetAtTime(
         Math.max(450, Math.min(4200, freq * 6)), t, 0.12);
@@ -1658,7 +1655,7 @@
   /* ---------- リズム隊（常時） ----------
      16分グリッド＋スイング55%。シンセONなら配合0でも
      ハイハット8分・キック1/3拍・スネア2/4拍が鳴り続ける。
-     ベースはルート（昼C/夜A）を刻み、配合総量が多いほど
+     ベースは中心のルート（昼A/夜F#）を刻み、配合総量が多いほど
      ハットの16分ゴーストやベースの跳躍・経過音が増える。
      和音は色ごとにタイミングをずらしたアルペジオで鳴らす
      （scheduleArpeggio参照）。
@@ -1762,15 +1759,22 @@
     saw.stop(t + 0.32);
   }
   /* ---------- 色ごとのアルペジオ ----------
-     M（低音域）: 4分音符（4ステップ周期）で上昇 0→1→2→0…。
-       3音周期と4拍がずれるので、小節ごとに頭の音が回っていく。
-     C（中音域）: 裏拍の8分（ステップ2・6・10・14）で下降気味に回転。
-       量が多いと7・15のシンコペーションが足される。
-     Y（高音域）: 付点8分（3ステップ周期、位相+2）で高い音から回転。
-       小節の16ステップと割り切れないので位相が毎小節ずれる。
-       量が多いと直後の16分に薄いゴーストが足される。
-     配合量で各色の音量と密度が変わる（少ないと間引いて鳴る）。
-     全部最大では9音すべてが時間差で鳴り、昼Cmaj13#11／夜Am13になる。
+     3色で1つの流れになるよう、音域ごとに役割と位相を分ける。
+     C（低音域 A2 E3 G#3）: ベース寄りにゆっくり。小節頭は必ず
+       A2が要所を押さえ（夜はF#ベース上の短3度）、量が増えると
+       3拍目のE3、さらに小節末16分のG#3ピックアップが足される。
+       量が少ない間はA2だけが小節ごとに鳴る。
+     M（中音域 C#4 E4 G#4）: 裏拍の8分（ステップ2・6・10・14）中心で
+       シンコペーション。音順は小節ごとに回る3種のパターン
+       （上昇→中間から→下降）で、量が多いと11の16分ゴーストと
+       15の薄いピックアップ（CのG#3と重なる）が足される。
+       量が少ない間は6・14だけに間引く。
+     Y（高音域 B4 D#5 F#5）: 付点8分（3ステップ周期、位相+1）で
+       B4→D#5→F#5と上昇しながらきらめく。16ステップの小節と
+       割り切れないので位相が毎小節ずれ、C・Mと重なる位置も回る。
+       量が少ない間は1つ置き。音量は高音域が耳につかないよう控えめ。
+     配合量で各色の音量と密度が変わる。全部そろうと9音すべてが
+     時間差で鳴り、昼Amaj13#11／夜F#m13になる。
      ブレイク（表面だけ表示）ではarpGainで止まり、頂点モードでも同じ
      アルペジオが主役のまま鳴る。 */
   function scheduleArpeggio(step, bar, totalStep, t, stepDur){
@@ -1783,31 +1787,36 @@
         peak * cg * COLOR_LEVEL[key] * NOTE_WEIGHTS[noteIndex],
         decay * decayScale, when);
     }
-    // M：4分音符でゆっくり上昇。量が少ない間は2分音符に間引く。
-    if (totalStep % 4 === 0){
-      var mHit = totalStep / 4;
-      if (colorGainOf(state.m) > 0.3 || mHit % 2 === 0){
-        play("m", mHit % 3, mHit % 3 === 0 ? 0.105 : 0.09, 1.6, t);
-      }
+    // C：小節頭のA2が錨。量でE3（3拍目）とG#3（末尾ピックアップ）が増える。
+    var cCg = colorGainOf(state.c);
+    if (step === 0){
+      play("c", 0, bar % 2 === 0 ? 0.11 : 0.10, 2.0, t);
+    } else if (step === 8 && cCg > 0.3){
+      play("c", 1, 0.085, 1.5, t);
+    } else if (step === 15 && cCg > 0.55){
+      play("c", 2, 0.078, 1.2, t);
     }
-    // C：裏拍の8分。量が少ない間は2・4拍裏だけ、多いとシンコペーション追加。
-    var cPos = [2, 6, 10, 14].indexOf(step);
-    if (cPos >= 0){
-      if (colorGainOf(state.c) > 0.3 || step === 6 || step === 14){
-        play("c", (5 - ((cPos + bar) % 3)) % 3, 0.082, 1.3, t);
+    // M：裏拍8分のシンコペーション。音順は3小節周期で回る。
+    var mPattern = [[0,1,2,1], [1,2,1,0], [2,1,0,1]][bar % 3];
+    var mPos = [2, 6, 10, 14].indexOf(step);
+    var mCg = colorGainOf(state.m);
+    if (mPos >= 0){
+      if (mCg > 0.3 || step === 6 || step === 14){
+        play("m", mPattern[mPos], 0.082, 1.25, t);
       }
-    } else if ((step === 7 || step === 15) && colorGainOf(state.c) > 0.55){
-      var prevPos = step === 7 ? 1 : 3;
-      play("c", (5 - ((prevPos + bar) % 3)) % 3, 0.045, 1.0, t);
+    } else if (step === 11 && mCg > 0.55){
+      // 3拍裏の直後、スネアへ食い込む16分ゴースト（1つ下の音へ落とす）
+      play("m", (mPattern[2] + 2) % 3, 0.042, 0.95, t);
+    } else if (step === 15 && mCg > 0.8){
+      // 小節末ピックアップ。CのG#3と重なって次の小節頭へ運ぶ。
+      play("m", mPattern[3], 0.038, 0.9, t);
     }
-    // Y：付点8分で位相をずらす。量が少ない間は1つ置き、多いと16分ゴースト追加。
-    if (totalStep % 3 === 2){
-      var yHit = (totalStep - 2) / 3;
+    // Y：付点8分で位相をずらして上昇。量が少ない間は1つ置き。
+    if (totalStep % 3 === 1){
+      var yHit = (totalStep - 1) / 3;
       var yCg = colorGainOf(state.y);
       if (yCg > 0.35 || yHit % 2 === 0){
-        var yIndex = (yHit + 2) % 3;
-        play("y", yIndex, 0.068, 1.05, t);
-        if (yCg > 0.8) play("y", (yIndex + 1) % 3, 0.028, 0.8, t + stepDur);
+        play("y", yHit % 3, 0.062, 1.0, t);
       }
     }
   }
@@ -1839,8 +1848,10 @@
     } else if (intensity > 0.5){
       hatNote(t, 0.015 * intensity, 0.03);   // 16分のゴーストで密度アップ
     }
-    // ベース：ルート中心、総量が増えると音数と跳躍が増える
-    var root = lightMode ? 36 : 33;   // 昼C2 / 夜A1
+    // ベース：中心のルート（昼A／夜F#）が9音の読み方を決める。
+    // 総量が増えると音数と跳躍が増える（5度・オクターブ・
+    // 昼は長7度G#、夜は短7度Eの経過音）。
+    var root = lightMode ? 33 : 30;   // 昼A1 / 夜F#1
     var bassMidi = null, vel = 0;
     if (step === 0){ bassMidi = root; vel = 1; }
     else if (step === 8){ bassMidi = root; vel = 0.9; }
@@ -1903,7 +1914,7 @@
     bgToggle.setAttribute("aria-label",
       lightMode ? "背景を黒に切り替える" : "背景を白に切り替える");
     drawStatic();   // 軸ラベル・枠線の色を追従させる
-    updateSynth();  // 昼／夜の転調（シンセON中は滑らかに）
+    updateSynth();  // 昼／夜の中心移動（ベースと明るさが移る）
   });
 
   /* ---------- シンセモード ON/OFF ---------- */
