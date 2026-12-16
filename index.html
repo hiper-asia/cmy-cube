@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light dark" />
 <meta name="description" content="CMYの配合が作る色を、立体で眺める。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="模型調色道場 CMYキューブ" />
@@ -34,6 +34,47 @@
     --yellow:#facd19;
     --white:#f6f6f3;
     --black:#8b8b96;
+    --track:#33333f;
+    --thumb:#f2f1f7;
+    --hover-line:#45455a;
+    --stage-center:#23232e;
+    --hint-bg:rgba(0,0,0,.18);
+    --chip-border:rgba(255,255,255,.25);
+    --swatch-border:rgba(255,255,255,.22);
+    --toggle-off:#33333f;
+    --toggle-knob:#c9c7d4;
+    --vertex-border:#7b7b8d;
+    --stage-shadow:rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+  body.light{
+    --bg:#f6f6f2;
+    --bg2:#ffffff;
+    --panel:#ffffff;
+    --panel2:#efefea;
+    --line:#d9d9d1;
+    --text:#1d1d24;
+    --sub:#54545e;
+    --faint:#83838d;
+    --cyan:#0e7cae;
+    --magenta:#c2185f;
+    --yellow:#c79a00;
+    --black:#55555f;
+    --track:#dcdcd4;
+    --thumb:#ffffff;
+    --hover-line:#b9b9ae;
+    --stage-center:#ffffff;
+    --hint-bg:rgba(0,0,0,.04);
+    --chip-border:rgba(0,0,0,.18);
+    --swatch-border:rgba(0,0,0,.22);
+    --toggle-off:#cfcfc6;
+    --toggle-knob:#ffffff;
+    --vertex-border:#a9a99d;
+    --stage-shadow:rgba(0,0,0,.18);
+    color-scheme:light;
+  }
+  body,.stage,.panel,.card,.game-link,.head-btn,.chord-badge,.copy-btn,.reset-btn,.hint,.formula{
+    transition:background-color .35s ease,color .35s ease,border-color .35s ease;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -69,15 +110,33 @@
     color:var(--text);text-decoration:none;font-size:14px;font-weight:500;
     background:var(--panel);
   }
-  .game-link:hover{border-color:#45455a;background:var(--panel2)}
+  .game-link:hover{border-color:var(--hover-line);background:var(--panel2)}
   .unofficial{color:var(--faint);font-size:13px}
+  .head-btn{
+    display:inline-flex;align-items:center;gap:7px;
+    min-height:38px;padding:7px 16px;cursor:pointer;
+    border:1px solid var(--line);border-radius:999px;
+    color:var(--text);font:inherit;font-size:14px;font-weight:500;
+    background:var(--panel);
+  }
+  .head-btn:hover{border-color:var(--hover-line);background:var(--panel2)}
+  .head-btn[aria-pressed="true"]{
+    border-color:var(--vertex-border);font-weight:700;
+    background:linear-gradient(90deg, rgba(25,142,208,.28), rgba(203,25,105,.24), rgba(250,205,25,.20));
+  }
+  .chord-badge{
+    display:inline-flex;align-items:center;min-height:38px;padding:7px 16px;
+    border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    color:var(--sub);font-size:14px;
+  }
+  .chord-badge b{color:var(--text);font-weight:700;letter-spacing:.03em;margin-left:6px}
 
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
   .layout>*{min-width:0}
 
   .stage{
     background:
-      radial-gradient(640px 460px at 50% 42%, #23232e 0%, var(--bg2) 72%);
+      radial-gradient(640px 460px at 50% 42%, var(--stage-center) 0%, var(--bg2) 72%);
     border:1px solid var(--line);
     border-radius:18px;
     overflow:hidden;
@@ -91,7 +150,7 @@
   .hint{
     display:flex;flex-wrap:wrap;gap:6px 18px;
     padding:11px 18px;border-top:1px solid var(--line);
-    color:var(--sub);font-size:13px;background:rgba(0,0,0,.18);
+    color:var(--sub);font-size:13px;background:var(--hint-bg);
   }
   .hint b{color:var(--text);font-weight:500}
 
@@ -101,7 +160,7 @@
   }
   .swatch{
     width:64px;height:64px;border-radius:12px;flex:none;
-    border:1px solid rgba(255,255,255,.22);
+    border:1px solid var(--swatch-border);
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
   }
   .readout-main{min-width:0}
@@ -115,8 +174,12 @@
     border:1px solid var(--line);background:var(--panel2);color:var(--text);
     font:inherit;font-size:13px;
   }
-  .copy-btn:hover{border-color:#45455a}
+  .copy-btn:hover{border-color:var(--hover-line)}
   .readout-note{color:var(--faint);font-size:12.5px;margin-left:auto;text-align:right}
+  .synth-bar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    padding:12px 18px;border-top:1px solid var(--line);
+  }
 
   .panel{
     background:var(--panel);border:1px solid var(--line);border-radius:18px;
@@ -129,7 +192,7 @@
 
   .ctl{--acc:#999;margin:12px 0}
   .ctl-head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
-  .ctl-head .chip{width:12px;height:12px;border-radius:4px;flex:none;align-self:center;border:1px solid rgba(255,255,255,.25)}
+  .ctl-head .chip{width:12px;height:12px;border-radius:4px;flex:none;align-self:center;border:1px solid var(--chip-border)}
   .ctl-head label{font-weight:700;font-size:14.5px;cursor:pointer}
   .ctl-head .max{color:var(--faint);font-size:12px}
   .ctl-body{display:flex;align-items:center;gap:12px}
@@ -154,19 +217,19 @@
   }
   input[type=range]::-webkit-slider-runnable-track{
     height:6px;border-radius:3px;
-    background:linear-gradient(to right, var(--acc) 0%, var(--acc) var(--p,0%), #33333f var(--p,0%), #33333f 100%);
+    background:linear-gradient(to right, var(--acc) 0%, var(--acc) var(--p,0%), var(--track) var(--p,0%), var(--track) 100%);
   }
   input[type=range]::-webkit-slider-thumb{
     -webkit-appearance:none;appearance:none;
     width:22px;height:22px;border-radius:50%;margin-top:-8px;
-    background:#f2f1f7;border:2px solid rgba(0,0,0,.45);
+    background:var(--thumb);border:2px solid rgba(0,0,0,.45);
     box-shadow:0 1px 5px rgba(0,0,0,.55);
   }
-  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#33333f}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
   input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
   input[type=range]::-moz-range-thumb{
     width:18px;height:18px;border-radius:50%;
-    background:#f2f1f7;border:2px solid rgba(0,0,0,.45);
+    background:var(--thumb);border:2px solid rgba(0,0,0,.45);
     box-shadow:0 1px 5px rgba(0,0,0,.55);
   }
   input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
@@ -178,12 +241,12 @@
   .toggle-row input[type=checkbox]{
     -webkit-appearance:none;appearance:none;
     flex:none;width:50px;height:28px;border-radius:999px;position:relative;
-    background:#33333f;transition:background .18s;cursor:pointer;margin:0;
+    background:var(--toggle-off);transition:background .18s;cursor:pointer;margin:0;
     border:none;
   }
   .toggle-row input[type=checkbox]::after{
     content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-    background:#c9c7d4;transition:transform .18s, background .18s;
+    background:var(--toggle-knob);transition:transform .18s, background .18s;box-shadow:0 1px 3px rgba(0,0,0,.35);
   }
   .toggle-row input[type=checkbox]:checked{background:var(--cyan)}
   .toggle-row input[type=checkbox]:checked::after{transform:translateX(22px);background:#fff}
@@ -194,12 +257,12 @@
     border:1px solid var(--line);border-radius:10px;cursor:pointer;
     background:var(--panel2);color:var(--text);font:inherit;font-size:14.5px;font-weight:500;
   }
-  .reset-btn:hover{border-color:#45455a}
+  .reset-btn:hover{border-color:var(--hover-line)}
   .vertex-btn{
     margin:14px 0 6px;line-height:1.45;padding:9px 14px;
   }
   .vertex-btn[aria-pressed="true"]{
-    border-color:#7b7b8d;
+    border-color:var(--vertex-border);
     background:linear-gradient(90deg, rgba(25,142,208,.28), rgba(203,25,105,.24), rgba(250,205,25,.20));
     font-weight:700;
   }
@@ -223,7 +286,7 @@
     font-size:12.5px;color:var(--sub);
     font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   }
-  .pure-list .chip{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+  .pure-list .chip{width:16px;height:16px;border-radius:50%;border:1px solid var(--chip-border)}
   footer{margin-top:26px;color:var(--faint);font-size:12.5px;text-align:center;line-height:1.7}
   footer p{margin:0 0 2px}
   footer p:last-child{margin-bottom:0}
@@ -234,7 +297,7 @@
     .stage{
       position:sticky;top:8px;z-index:20;
       background-color:var(--bg2);
-      box-shadow:0 14px 34px rgba(0,0,0,.5);
+      box-shadow:0 14px 34px var(--stage-shadow);
     }
     .canvas-box{aspect-ratio:auto;height:clamp(230px,36vh,380px)}
     .hint{padding:7px 14px;font-size:12.5px;gap:4px 14px}
@@ -269,6 +332,7 @@
     <div class="head-links">
       <a class="game-link" href="https://saxist07.github.io/choshoku-dojo/" target="_blank" rel="noopener">模型調色道場（本家ゲーム）↗</a>
       <span class="unofficial">※本家とは関係のない非公式ツールです</span>
+      <button type="button" class="head-btn" id="bgToggle" aria-pressed="false" aria-label="背景を白に切り替える">背景：黒</button>
     </div>
   </header>
 
@@ -291,7 +355,11 @@
             <button type="button" class="copy-btn" id="copyBtn">HEXをコピー</button>
           </div>
         </div>
-        <div class="readout-note">白いリングで明滅している点の色です<br />（W・K込み）</div>
+        <div class="readout-note">リングで明滅している点の色です<br />（W・K込み）</div>
+      </div>
+      <div class="synth-bar">
+        <button type="button" class="head-btn" id="synthToggle" aria-pressed="false">シンセモード：OFF</button>
+        <span class="chord-badge" id="chordBadge">和音<b id="chordName">—</b></span>
       </div>
     </section>
 
@@ -472,6 +540,7 @@
   var cutY = 40;          // Y上限
   var surfaceOnly = false;
   var vertexMode = false;
+  var lightMode = false;  // false=黒背景（夜） / true=白背景（昼）
   // 色付きで表示する範囲の上限。軸スケール自体は常に各0〜40で、
   // 頂点モードでは現在の指定配合（C・M・Y）に常時追従する。
   // 通常時は各40（全範囲）。
@@ -661,7 +730,7 @@
     g.clearRect(0,0,viewW,viewH);
 
     // 外枠（40×40×40）。頂点モードでもそのまま残す。
-    g.strokeStyle = "rgba(255,255,255,0.16)";
+    g.strokeStyle = lightMode ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.16)";
     g.lineWidth = 1;
     strokeBox(g, { c:40, m:40, y:40 });
 
@@ -689,13 +758,18 @@
     // 頂点モードでは、色付き範囲（断面カット込みの実効上限）の
     // 境界を少し明るい稜線で示す。指定点はその頂点に来る。
     if (vertexMode){
-      g.strokeStyle = "rgba(255,255,255,0.55)";
+      g.strokeStyle = lightMode ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.55)";
       g.lineWidth = 1.5;
       strokeBox(g, effectiveMax());
     }
 
     // 軸ラベル（軸スケールは常に各40）
-    var labels = [
+    var labels = lightMode ? [
+      { c:40, m:0, y:0, axis:0, text:"C 40", color:"#0e7cae" },
+      { c:0, m:40, y:0, axis:1, text:"M 40", color:"#c2185f" },
+      { c:0, m:0, y:40, axis:2, text:"Y 40", color:"#a87f00" },
+      { c:0, m:0, y:0, axis:-1, text:"0", color:"#666670" }
+    ] : [
       { c:40, m:0, y:0, axis:0, text:"C 40", color:"#2aa8dd" },
       { c:0, m:40, y:0, axis:1, text:"M 40", color:"#e5488c" },
       { c:0, m:0, y:40, axis:2, text:"Y 40", color:"#facd19" },
@@ -717,7 +791,7 @@
       lx = Math.max(28, Math.min(viewW-28, lx));
       ly = Math.max(14, Math.min(viewH-14, ly));
       g.lineWidth = 4;
-      g.strokeStyle = "rgba(10,10,14,0.85)";
+      g.strokeStyle = lightMode ? "rgba(255,255,255,0.9)" : "rgba(10,10,14,0.85)";
       g.strokeText(L.text, lx, ly);
       g.fillStyle = L.color;
       g.fillText(L.text, lx, ly);
@@ -739,18 +813,16 @@
     var radius = 11 + pulse*5;
     ctx.beginPath();
     ctx.arc(pr.x, pr.y, radius+2.5, 0, Math.PI*2);
-    ctx.strokeStyle = "rgba(0,0,0,0.65)";
+    ctx.strokeStyle = lightMode ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.65)";
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(pr.x, pr.y, radius, 0, Math.PI*2);
-    ctx.strokeStyle = "rgba(255,255,255," + (0.55 + pulse*0.45).toFixed(3) + ")";
+    ctx.strokeStyle = lightMode
+      ? "rgba(20,20,28," + (0.55 + pulse*0.45).toFixed(3) + ")"
+      : "rgba(255,255,255," + (0.55 + pulse*0.45).toFixed(3) + ")";
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(pr.x, pr.y, 2.6, 0, Math.PI*2);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
   }
 
   function loop(now){
@@ -815,6 +887,7 @@
     updateReadout();
     if (key === "w" || key === "k") drawStatic();
     else syncVertexRange();  // 頂点モード中は色付き範囲が配合に追従
+    updateSynth();
   }
   ["c","m","y","w","k"].forEach(function(key){
     var range = document.getElementById("range-" + key);
@@ -836,6 +909,7 @@
     spacingVal.textContent = spacing + "%";
     fillTrack(spacingRange);
     drawStatic();
+    updateSynth();  // 点の間隔＝トレモロの速さ
   });
   fillTrack(spacingRange);
 
@@ -859,6 +933,7 @@
       updateCutLabels();
       fillTrack(range);
       drawStatic();
+      updateSynth();  // 上限で切る＝音の天井
     });
     fillTrack(range);
   }
@@ -921,6 +996,7 @@
   document.getElementById("surfaceOnly").addEventListener("change", function(e){
     surfaceOnly = e.target.checked;
     drawStatic();
+    updateSynth();  // ONでパッドを止め、表面クリックのプラック音色へ
   });
 
   document.getElementById("resetColors").addEventListener("click", function(){
@@ -1041,7 +1117,350 @@
     setValue("c", best.drops[0], null);
     setValue("m", best.drops[1], null);
     setValue("y", best.drops[2], null);
+    playPluckIfNeeded();
   }
+
+
+  /* ---------- シンセサイザーモード＆昼／夜の転調 ----------
+     昼（白背景）: C=Cメジャー / M=Eマイナー / Y=Gメジャー → 全部でCmaj9
+     夜（黒背景）: C=Aマイナー / M=Cメジャー / Y=Eマイナー → 全部でAm9
+     同じ音材料のまま重心が平行短調へ移る。
+     量＝音量（最初の数滴で急に立ち上がる）、上限で切る＝音の天井、
+     W＝フィルターを開く＋きらめき、K＝フィルターを閉じる＋サブベース、
+     点の間隔＝トレモロの速さ、表面だけ表示＝プラック音色、
+     頂点モード中は構成音をゆっくりアルペジオで弾く。 */
+  var VOICINGS = {
+    day:   { c:{ bass:36, notes:[48,52,55] },   // C2 + C3 E3 G3
+             m:{ bass:null, notes:[52,55,59] }, // E3 G3 B3
+             y:{ bass:null, notes:[55,59,62] } },// G3 B3 D4
+    night: { c:{ bass:33, notes:[45,48,52] },   // A1 + A2 C3 E3
+             m:{ bass:null, notes:[48,52,55] }, // C3 E3 G3
+             y:{ bass:null, notes:[52,55,59] } } // E3 G3 B3
+  };
+  var NOTE_WEIGHTS = [1, 0.85, 0.75];
+  var PC_ORDER = ["C","D","E","F","G","A","B"];
+  var PC_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  var CHORD_MAP = {
+    "CEG":"C", "CEGB":"Cmaj7", "CDEGB":"Cmaj9", "CDEG":"Cadd9",
+    "EGB":"Em", "DEGB":"Em7", "DGB":"G",
+    "ACE":"Am", "CEGA":"Am7", "CEGAB":"Am9", "CEAB":"Am(add9)"
+  };
+  var synthOn = false;
+  var audio = null;
+  var arpIndex = 0;
+
+  function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function smooth01(v){ v = clamp01(v); return v*v*(3-2*v); }
+  function midiFreq(midi){ return 440 * Math.pow(2, (midi-69)/12); }
+  // 滴数→音量。色と同じく最初の数滴で一気に立ち上がる。
+  function colorGainOf(drops){ return 1 - Math.exp(-drops/6); }
+  function cutOf(key){ return key === "c" ? cutC : (key === "m" ? cutM : cutY); }
+  // 音の天井: 上限40で3音全部、27付近で最高音、14付近で中音が
+  // フェードアウトし、0でその色は無音。境界は滑らかに。
+  function ceilingFactors(cut){
+    return [
+      smooth01(cut/4),
+      smooth01((cut-11)/6),
+      smooth01((cut-24)/6)
+    ];
+  }
+  function wNormOf(){ return Math.log1p(state.w) / Math.log1p(1000); }
+  function kNormOf(){ return 1 - Math.exp(-state.k/5); }
+  function currentVoicing(){ return lightMode ? VOICINGS.day : VOICINGS.night; }
+
+  // 現在鳴る（はずの）構成音。level＝量×天井、weight＝音ごとの重み。
+  function activeNotes(includeBass, threshold){
+    var voicing = currentVoicing();
+    var out = [];
+    ["c","m","y"].forEach(function(key){
+      var cg = colorGainOf(state[key]);
+      if (cg <= 0.05) return;
+      var factors = ceilingFactors(cutOf(key));
+      if (includeBass && voicing[key].bass !== null && factors[0] > threshold){
+        out.push({ midi:voicing[key].bass, level:cg*factors[0], weight:0.55 });
+      }
+      voicing[key].notes.forEach(function(midi, i){
+        if (factors[i] > threshold){
+          out.push({ midi:midi, level:cg*factors[i], weight:NOTE_WEIGHTS[i] });
+        }
+      });
+    });
+    return out;
+  }
+
+  function updateChordName(){
+    var pcs = {};
+    activeNotes(false, 0.3).forEach(function(n){
+      pcs[PC_NAMES[n.midi % 12]] = true;
+    });
+    var present = PC_ORDER.filter(function(pc){ return pcs[pc]; });
+    var name = present.length ? (CHORD_MAP[present.join("")] || present.join("・")) : "—";
+    document.getElementById("chordName").textContent = name;
+  }
+
+  function makeImpulse(actx, seconds, decay){
+    var rate = actx.sampleRate;
+    var len = Math.floor(rate * seconds);
+    var buffer = actx.createBuffer(2, len, rate);
+    for (var ch=0; ch<2; ch++){
+      var data = buffer.getChannelData(ch);
+      for (var i=0;i<len;i++){
+        data[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+      }
+    }
+    return buffer;
+  }
+
+  function initAudio(){
+    if (audio) return true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    var actx;
+    try { actx = new AC(); } catch(e){ return false; }
+
+    var compressor = actx.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.24;
+    compressor.connect(actx.destination);
+
+    var synthGain = actx.createGain();   // ON/OFFのフェード＋マスター
+    synthGain.gain.value = 0;
+    synthGain.connect(compressor);
+
+    var filter = actx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 900;
+    filter.Q.value = 0.6;
+    var dryGain = actx.createGain();
+    dryGain.gain.value = 0.9;
+    filter.connect(dryGain);
+    dryGain.connect(synthGain);
+    var convolver = actx.createConvolver();
+    convolver.buffer = makeImpulse(actx, 2.8, 2.6);
+    var reverbGain = actx.createGain();
+    reverbGain.gain.value = 0.38;
+    filter.connect(convolver);
+    convolver.connect(reverbGain);
+    reverbGain.connect(synthGain);
+
+    var padGain = actx.createGain();     // 表面だけ表示でパッドを止める
+    padGain.gain.value = 1;
+    padGain.connect(filter);
+    var tremoloGain = actx.createGain();
+    tremoloGain.gain.value = 0.84;
+    tremoloGain.connect(padGain);
+    var lfo = actx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 0.8;
+    var lfoDepth = actx.createGain();
+    lfoDepth.gain.value = 0.16;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(tremoloGain.gain);
+    lfo.start();
+
+    // 持続パッドの声部（三角波2基を±6セントデチューン＋きらめき用サイン波）
+    var voicing = currentVoicing();
+    var voices = [];
+    ["c","m","y"].forEach(function(key){
+      var indices = voicing[key].bass !== null ? [-1,0,1,2] : [0,1,2];
+      indices.forEach(function(index){
+        var midi = index < 0 ? voicing[key].bass : voicing[key].notes[index];
+        var gain = actx.createGain();
+        gain.gain.value = 0;
+        gain.connect(tremoloGain);
+        var oscs = [-6, 6].map(function(detune){
+          var osc = actx.createOscillator();
+          osc.type = "triangle";
+          osc.frequency.value = midiFreq(midi);
+          osc.detune.value = detune;
+          var og = actx.createGain();
+          og.gain.value = 0.5;
+          osc.connect(og);
+          og.connect(gain);
+          osc.start();
+          return osc;
+        });
+        var sparkleOsc = null, sparkleGain = null;
+        if (index >= 0){
+          sparkleOsc = actx.createOscillator();
+          sparkleOsc.type = "sine";
+          sparkleOsc.frequency.value = midiFreq(midi) * 2;
+          sparkleGain = actx.createGain();
+          sparkleGain.gain.value = 0;
+          sparkleOsc.connect(sparkleGain);
+          sparkleGain.connect(tremoloGain);
+          sparkleOsc.start();
+        }
+        voices.push({ color:key, index:index, oscs:oscs, gain:gain,
+                      sparkleOsc:sparkleOsc, sparkleGain:sparkleGain });
+      });
+    });
+
+    // Kのサブベース（リバーブには送らない）
+    var subOsc = actx.createOscillator();
+    subOsc.type = "sine";
+    subOsc.frequency.value = midiFreq(lightMode ? 36 : 33);
+    var subGain = actx.createGain();
+    subGain.gain.value = 0;
+    subOsc.connect(subGain);
+    subGain.connect(synthGain);
+    subOsc.start();
+
+    audio = { ctx:actx, filter:filter, reverbGain:reverbGain,
+              synthGain:synthGain, padGain:padGain, lfo:lfo,
+              voices:voices, subOsc:subOsc, subGain:subGain };
+    setInterval(arpTick, 560);
+    return true;
+  }
+
+  // 全コントロールの現在値を音へ反映する（滑らかに）。
+  function updateSynth(){
+    updateChordName();
+    if (!audio) return;
+    var actx = audio.ctx;
+    var t = actx.currentTime;
+    var voicing = currentVoicing();
+    var wN = wNormOf(), kN = kNormOf();
+    var sparkleAmt = Math.pow(wN, 1.5);
+
+    audio.voices.forEach(function(v){
+      var midi = v.index < 0 ? voicing[v.color].bass : voicing[v.color].notes[v.index];
+      var freq = midiFreq(midi);
+      // 昼／夜の転調は周波数を滑らかに滑らせて切り替える
+      v.oscs.forEach(function(osc){
+        osc.frequency.setTargetAtTime(freq, t, 0.28);
+      });
+      var cg = colorGainOf(state[v.color]);
+      var factor = ceilingFactors(cutOf(v.color))[v.index < 0 ? 0 : v.index];
+      var weight = v.index < 0 ? 0.55 : NOTE_WEIGHTS[v.index];
+      var level = 0.038 * cg * factor * weight;
+      v.gain.gain.setTargetAtTime(level, t, 0.09);
+      if (v.sparkleOsc){
+        v.sparkleOsc.frequency.setTargetAtTime(freq*2, t, 0.28);
+        v.sparkleGain.gain.setTargetAtTime(level * 0.5 * sparkleAmt, t, 0.12);
+      }
+    });
+
+    // Wで開き、Kで閉じる。夜は少し閉じ気味。
+    var base = lightMode ? 1250 : 900;
+    var cutoff = base * (1 + 5*sparkleAmt) / (1 + 6*kN);
+    cutoff = Math.max(170, Math.min(9000, cutoff));
+    audio.filter.frequency.setTargetAtTime(cutoff, t, 0.12);
+    audio.reverbGain.gain.setTargetAtTime(lightMode ? 0.16 : 0.38, t, 0.3);
+
+    // 点の間隔が広いほどトレモロはゆっくり
+    var rate = 1.7 * Math.pow(0.22, (spacing - 80) / 65);
+    audio.lfo.frequency.setTargetAtTime(rate, t, 0.2);
+
+    audio.padGain.gain.setTargetAtTime(surfaceOnly ? 0 : 1, t, 0.18);
+    audio.synthGain.gain.setTargetAtTime(synthOn ? 0.9 : 0, t, synthOn ? 0.3 : 0.16);
+
+    var maxCg = Math.max(colorGainOf(state.c), colorGainOf(state.m), colorGainOf(state.y));
+    audio.subOsc.frequency.setTargetAtTime(midiFreq(lightMode ? 36 : 33), t, 0.28);
+    audio.subGain.gain.setTargetAtTime(0.15 * kN * maxCg, t, 0.12);
+  }
+
+  // 短い減衰のプラック1音（表面クリック／アルペジオ共用）
+  function pluckNote(midi, peak, decay, sparklePeak){
+    if (!audio || peak <= 0.0005) return;
+    var actx = audio.ctx;
+    var t = actx.currentTime;
+    var gain = actx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    gain.connect(audio.filter);
+    [-6, 6].forEach(function(detune){
+      var osc = actx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.value = midiFreq(midi);
+      osc.detune.value = detune;
+      var og = actx.createGain();
+      og.gain.value = 0.5;
+      osc.connect(og);
+      og.connect(gain);
+      osc.start(t);
+      osc.stop(t + decay + 0.1);
+    });
+    if (sparklePeak > 0.0005){
+      var sOsc = actx.createOscillator();
+      sOsc.type = "sine";
+      sOsc.frequency.value = midiFreq(midi) * 2;
+      var sGain = actx.createGain();
+      sGain.gain.setValueAtTime(0.0001, t);
+      sGain.gain.exponentialRampToValueAtTime(sparklePeak, t + 0.01);
+      sGain.gain.exponentialRampToValueAtTime(0.0001, t + decay * 0.7);
+      sOsc.connect(sGain);
+      sGain.connect(audio.filter);
+      sOsc.start(t);
+      sOsc.stop(t + decay + 0.1);
+    }
+  }
+
+  // 表面だけ表示中は、表面クリックでその配合の和音をプラックで鳴らす
+  function playPluckIfNeeded(){
+    if (!synthOn || !audio || !surfaceOnly) return;
+    var decay = lightMode ? 1.7 : 2.3;
+    var sparkleAmt = Math.pow(wNormOf(), 1.5);
+    activeNotes(true, 0.01).forEach(function(n){
+      pluckNote(n.midi, 0.08 * n.level * n.weight, decay,
+                0.04 * n.level * sparkleAmt);
+    });
+  }
+
+  // 頂点モード中は構成音をゆっくりアルペジオで繰り返す
+  function arpTick(){
+    if (!synthOn || !audio || !vertexMode) return;
+    var byMidi = {};
+    activeNotes(false, 0.3).forEach(function(n){
+      if (!byMidi[n.midi] || n.level > byMidi[n.midi].level) byMidi[n.midi] = n;
+    });
+    var notes = Object.keys(byMidi).map(function(k){ return byMidi[k]; })
+      .sort(function(a,b){ return a.midi - b.midi; });
+    if (!notes.length) return;
+    var note = notes[arpIndex % notes.length];
+    arpIndex++;
+    var sparkleAmt = Math.pow(wNormOf(), 1.5);
+    pluckNote(note.midi, 0.07 * note.level, lightMode ? 1.3 : 1.8,
+              0.03 * note.level * sparkleAmt);
+  }
+  vertexBtn.addEventListener("click", function(){ arpIndex = 0; });
+
+  /* ---------- 背景切替（昼／夜） ---------- */
+  var bgToggle = document.getElementById("bgToggle");
+  bgToggle.addEventListener("click", function(){
+    lightMode = !lightMode;
+    document.body.classList.toggle("light", lightMode);
+    bgToggle.textContent = lightMode ? "背景：白" : "背景：黒";
+    bgToggle.setAttribute("aria-pressed", lightMode ? "true" : "false");
+    bgToggle.setAttribute("aria-label",
+      lightMode ? "背景を黒に切り替える" : "背景を白に切り替える");
+    drawStatic();   // 軸ラベル・枠線の色を追従させる
+    updateSynth();  // 昼／夜の転調（シンセON中は滑らかに）
+  });
+
+  /* ---------- シンセモード ON/OFF ---------- */
+  var synthToggle = document.getElementById("synthToggle");
+  synthToggle.addEventListener("click", function(){
+    if (!synthOn){
+      if (!initAudio()) return;
+      if (audio.ctx.state === "suspended") audio.ctx.resume();
+      synthOn = true;
+    } else {
+      synthOn = false;
+      setTimeout(function(){
+        if (!synthOn && audio && audio.ctx.state === "running") audio.ctx.suspend();
+      }, 800);
+    }
+    synthToggle.textContent = synthOn ? "シンセモード：ON" : "シンセモード：OFF";
+    synthToggle.setAttribute("aria-pressed", synthOn ? "true" : "false");
+    updateSynth();
+  });
+
+  updateSynth();  // 和音名の初期表示（音はまだ鳴らない）
 
   /* ---------- 初期化 ---------- */
   updateReadout();
