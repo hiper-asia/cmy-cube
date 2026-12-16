@@ -369,6 +369,7 @@
 
         <button type="button" class="reset-btn vertex-btn" id="vertexModeBtn" aria-pressed="false">頂点モードにする</button>
         <button type="button" class="reset-btn" id="resetColors">クリア</button>
+        <button type="button" class="reset-btn" id="resetView">視点を戻す</button>
       </div>
 
       <div class="group">
@@ -401,7 +402,7 @@
         </div>
 
         <div class="ctl" style="--acc:var(--cyan)">
-          <div class="ctl-head"><label for="range-cut">C上限で切る</label><span class="max">断面表示</span></div>
+          <div class="ctl-head"><label for="range-cut">C上限で切る</label></div>
           <div class="ctl-body">
             <input type="range" id="range-cut" min="0" max="40" step="2" value="40" />
             <span class="val-text" id="cutVal">C≦40</span>
@@ -428,8 +429,6 @@
           <span>表面だけ表示</span>
           <input type="checkbox" id="surfaceOnly" aria-label="表面だけ表示" />
         </label>
-
-        <button type="button" class="reset-btn" id="resetView">視点を戻す</button>
       </div>
     </aside>
   </div>
@@ -890,7 +889,7 @@
     spacingVal.textContent = spacing + "%";
     fillTrack(spacingRange);
     drawStatic();
-    updateSynth();  // 点の間隔＝テンポ（LFOとディレイも同期）
+    updateSynth();  // 点の間隔＝テンポ（コーラスとディレイも同期）
   });
   fillTrack(spacingRange);
 
@@ -914,7 +913,7 @@
       updateCutLabels();
       fillTrack(range);
       drawStatic();
-      updateSynth();  // 上限で切る＝LFOの深さ反転（40でフラット/0で最大、C:フィルター/M:コーラス/Y:トレモロ）
+      updateSynth();  // 上限で切る＝シンセ割り当て（40でフラット/0で最大、C:レゾナンス/M:エンベロープ/Y:ディケイ）
     });
     fillTrack(range);
   }
@@ -979,6 +978,16 @@
 
   document.getElementById("resetColors").addEventListener("click", function(){
     ["c","m","y","w","k"].forEach(function(key){ setValue(key, 0, null); });
+    // 上限で切るスライダーも全部40（フラット）に戻す
+    cutC = 40; cutM = 40; cutY = 40;
+    ["range-cut", "range-cut-m", "range-cut-y"].forEach(function(id){
+      var range = document.getElementById(id);
+      range.value = 40;
+      fillTrack(range);
+    });
+    updateCutLabels();
+    drawStatic();
+    updateSynth();
   });
 
   document.getElementById("resetView").addEventListener("click", function(){
@@ -1185,15 +1194,26 @@
      昼（白背景）はベースと重心がAで、全部そろうとAmaj13#11（Aリディアン）。
      夜（黒背景）は9音そのままにベースと重心がF#へ移り、
      平行短調のF#m13（F#ドリアン）として聴こえる。
-     背景切替では音自体は動かさず、ベース・残響・フィルターの
-     明るさで中心だけを移す。
+     背景切替では音自体は動かさず、ベースで中心を移し、
+     音色も昼／夜で変える（下記）。
      量＝音量（最初の数滴で急に立ち上がる）。
      W＝ローパスのカットオフを開く＋レゾナンスを少し上げる、
      K＝カットオフを閉じる＋ドライブ（軽いサチュレーション）。
-     上限で切る＝LFOの深さと速さ（C上限:フィルター / M上限:コーラスの揺れ /
-     Y上限:トレモロ）。上限40（100%）でモジュレーションなしのフラット、
-     0に下げるほど深く速くなり、0で最大（フィルターは数オクターブ振れ、
-     トレモロはほぼゲート）。初期値40なのでシンセON直後はフラット。
+     上限で切るスライダーはシンセのつまみも兼ねる（上限40でフラット＝
+     効果なし、0に下げるほど効きが強くなり0で最大。初期値40なので
+     シンセON直後はフラット）。
+       C上限＝レゾナンス（フィルターのQ。0で強いピーク。耳障りな
+              盛り上がりはQの上限・ゲイン補正・コンプレッサーで抑える）
+       M上限＝エンベロープモジュレーション（アルペジオ各音のアタックで
+              フィルターが開いて閉じる。0で3オクターブ半ワウッと開く）
+       Y上限＝ディケイ（アルペジオ音の減衰。0で通常の約5.5倍長く
+              残響的に重なる）
+     昼（白）は明るくきらめく音色（フィルター開き気味・ティン倍音強め・
+     リバーブ浅め・ハット明るめ）。夜（黒）は揺れでは作らない：
+     コーラス深度・ミックスとデチューンは昼以下にしてピッチを安定させ、
+     代わりにフィルターを閉じて暗く丸くし、ティン倍音とパッドの
+     ノコギリ層を落とし、リバーブとディレイを深く、ハットを柔らかく、
+     ベースを丸くする。背景切替では連続パラメータを滑らかに遷移させる。
      点の間隔＝テンポ（70〜110BPM、広いほど遅い）。LFO速度と
      付点8分ピンポンディレイはテンポに同期する。
      リズム隊（ハット8分・キック1/3拍・スネア2/4拍）は配合0でも
@@ -1231,13 +1251,18 @@
   function midiFreq(midi){ return 440 * Math.pow(2, (midi-69)/12); }
   // 滴数→音量。色と同じく最初の数滴で一気に立ち上がる。
   function colorGainOf(drops){ return 1 - Math.exp(-drops/6); }
-  // 上限スライダー＝LFOの深さ（反転：上限40で0＝フラット、0で1＝最大）
-  function lfoDepthOf(key){
+  // 上限スライダーの効き（反転：上限40で0＝フラット、0で1＝最大）
+  function cutDepthOf(key){
     var cut = key === "c" ? cutC : (key === "m" ? cutM : cutY);
     return clamp01((40 - cut) / 40);
   }
   // 効きのカーブ。中ほどでもはっきり分かるよう、少し持ち上げる。
-  function lfoAmountOf(key){ return Math.pow(lfoDepthOf(key), 0.75); }
+  function cutAmountOf(key){ return Math.pow(cutDepthOf(key), 0.75); }
+  // Y上限＝ディケイの伸び倍率（40で1倍＝通常、0で約5.5倍長く重なる）
+  function decayFactorOf(){ return 1 + 4.5 * cutDepthOf("y"); }
+  // 長く伸ばすほど音が積み重なるので、アタックのピークを少しだけ
+  // 下げて濁りとコンプレッサーの潰れを抑える（尾の長さはそのまま）。
+  function decayPeakScaleOf(){ return 1 / (1 + 0.15 * (decayFactorOf() - 1)); }
   // 点の間隔→テンポ。間隔が狭いほど速く（110BPM）、広いほど遅く（70BPM）
   function currentBpm(){
     var bpm = 110 - (spacing - 80) / 65 * 40;
@@ -1321,21 +1346,12 @@
 
     // W/Kはフィルター系。Wで開いてレゾナンスが少し上がり、
     // Kで閉じてドライブ（サチュレーション）が足される。
+    // C上限＝このフィルターのレゾナンス、M上限＝エンベロープ
+    // モジュレーション（pluckNoteがdetuneにエンベロープを掛ける）。
     var filter = actx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 700;
+    filter.frequency.value = lightMode ? 1100 : 460;
     filter.Q.value = 0.7;
-    // C上限＝フィルターLFOの深さ（速度はテンポ同期）。
-    // frequencyではなくdetune（セント）に掛けるので、
-    // 最大ではカットオフが数オクターブ上下に振れる。
-    var filterLfo = actx.createOscillator();
-    filterLfo.type = "sine";
-    filterLfo.frequency.value = 0.4;
-    var filterLfoDepth = actx.createGain();
-    filterLfoDepth.gain.value = 0;
-    filterLfo.connect(filterLfoDepth);
-    filterLfoDepth.connect(filter.detune);
-    filterLfo.start();
 
     // Kのドライブ。カーブはKの値が変わったときだけ作り直す。
     var drive = actx.createWaveShaper();
@@ -1352,14 +1368,14 @@
     var convolver = actx.createConvolver();
     convolver.buffer = makeImpulse(actx, 2.8, 2.6);
     var reverbGain = actx.createGain();
-    reverbGain.gain.value = 0.38;
+    reverbGain.gain.value = lightMode ? 0.14 : 0.55;
     driveGain.connect(convolver);
     convolver.connect(reverbGain);
     reverbGain.connect(swellGain);
 
     // 付点8分のピンポンディレイ（左右交互に跳ねて減衰）
     var delaySend = actx.createGain();
-    delaySend.gain.value = 0.16;
+    delaySend.gain.value = lightMode ? 0.12 : 0.28;
     driveGain.connect(delaySend);
     var delayReturn = actx.createGain();
     delayReturn.gain.value = 0.55;
@@ -1374,7 +1390,7 @@
       fbFilter.type = "lowpass";
       fbFilter.frequency.value = 2600;
       var fbGain = actx.createGain();
-      fbGain.gain.value = 0.34;
+      fbGain.gain.value = lightMode ? 0.30 : 0.46;
       delay.connect(fbFilter);
       fbFilter.connect(fbGain);
       return { delay:delay, fbGain:fbGain };
@@ -1385,44 +1401,45 @@
     delayL.fbGain.connect(delayR.delay);
     delayR.fbGain.connect(delayL.delay);
 
-    // Y上限＝トレモロ。パッドとアルペジオの両方に掛かるよう、
-    // 両バスの合流点に置く（ブレイク用のクリックプラックもここへ）。
-    var tremoloGain = actx.createGain();
-    tremoloGain.gain.value = 1;
-    tremoloGain.connect(filter);
+    // パッドとアルペジオの合流点（ブレイク用のクリックプラックもここへ）。
+    var busGain = actx.createGain();
+    busGain.gain.value = 1;
+    busGain.connect(filter);
     var padGain = actx.createGain();     // 表面だけ表示でパッドを止める
     padGain.gain.value = 1;
-    padGain.connect(tremoloGain);
+    padGain.connect(busGain);
     var arpGain = actx.createGain();     // 表面だけ表示でアルペジオも止める
     arpGain.gain.value = 1;
-    arpGain.connect(tremoloGain);
+    arpGain.connect(busGain);
 
     // ストリングスマシン風コーラス：短いディレイ2系統を
     // ステレオで逆相にLFO変調する（速さの違うLFOを2基重ねる）
     var chorusGain = actx.createGain();
-    chorusGain.gain.value = 0.55;
+    chorusGain.gain.value = lightMode ? 0.26 : 0.18;
     chorusGain.connect(filter);
     var chorusDelays = [0.019, 0.026].map(function(baseTime, i){
       var delay = actx.createDelay(0.08);
       delay.delayTime.value = baseTime;
-      tremoloGain.connect(delay);   // パッド＋アルペジオ両方にコーラス
+      busGain.connect(delay);   // パッド＋アルペジオ両方にコーラス
       var pan = panner(i === 0 ? -0.75 : 0.75);
       delay.connect(pan);
       pan.connect(chorusGain);
       return delay;
     });
-    // M上限＝コーラスの揺れの深さ。速度はテンポ同期
-    // （2拍周期とその1.5倍）で、深さはupdateSynthで更新する。
+    // コーラスの揺れは常時ゆるやかに。深さとミックスは夜のほうが
+    // 昼より薄くし、ピッチを安定させる（夜の差は揺れで作らない）。
+    // 速度はテンポ同期（2拍周期とその1.5倍）。
     var chorusLfos = [];
     var chorusDepths = [];
+    var chorusDepthMul0 = lightMode ? 0.8 : 0.45;
     [0.0032, 0.0016].forEach(function(baseDepth){
       var lfo = actx.createOscillator();
       lfo.type = "sine";
       lfo.frequency.value = 0.7;
       var depthL = actx.createGain();
-      depthL.gain.value = baseDepth;
+      depthL.gain.value = baseDepth * chorusDepthMul0;
       var depthR = actx.createGain();
-      depthR.gain.value = -baseDepth;   // 右は逆相
+      depthR.gain.value = -baseDepth * chorusDepthMul0;   // 右は逆相
       lfo.connect(depthL);
       depthL.connect(chorusDelays[0].delayTime);
       lfo.connect(depthR);
@@ -1433,18 +1450,9 @@
       chorusDepths.push({ node:depthR, base:-baseDepth });
     });
 
-    // Y上限＝トレモロの深さ（速度は付点4分周期でテンポ同期）
-    var tremoloLfo = actx.createOscillator();
-    tremoloLfo.type = "sine";
-    tremoloLfo.frequency.value = 1;
-    var tremoloDepth = actx.createGain();
-    tremoloDepth.gain.value = 0;
-    tremoloLfo.connect(tremoloDepth);
-    tremoloDepth.connect(tremoloGain.gain);
-    tremoloLfo.start();
-
-    // 持続パッドの声部（三角波2基を±6セントデチューン＋
-    // ローパスで丸めたノコギリ波レイヤー）。各色3音・計9音。
+    // 持続パッドの声部（三角波2基をデチューン＋ローパスで丸めた
+    // ノコギリ波レイヤー）。デチューンは昼±6セント、夜±2セントで
+    // ピッチを安定させる。各色3音・計9音。
     var voicing = currentVoicing();
     var voices = [];
     ["c","m","y"].forEach(function(key){
@@ -1453,7 +1461,8 @@
         var gain = actx.createGain();
         gain.gain.value = 0;
         gain.connect(padGain);
-        var oscs = [-6, 6].map(function(detune){
+        var padDetune = lightMode ? 6 : 2;
+        var oscs = [-padDetune, padDetune].map(function(detune){
           var osc = actx.createOscillator();
           osc.type = "triangle";
           osc.frequency.value = midiFreq(midi);
@@ -1469,7 +1478,7 @@
         var sawOsc = actx.createOscillator();
         sawOsc.type = "sawtooth";
         sawOsc.frequency.value = midiFreq(midi);
-        sawOsc.detune.value = -4;
+        sawOsc.detune.value = lightMode ? -4 : -1.5;
         var sawFilter = actx.createBiquadFilter();
         sawFilter.type = "lowpass";
         sawFilter.frequency.value = Math.max(500, Math.min(3600, midiFreq(midi) * 6));
@@ -1490,15 +1499,15 @@
     var noiseData = noiseBuffer.getChannelData(0);
     for (var i=0;i<noiseData.length;i++) noiseData[i] = Math.random()*2-1;
 
-    audio = { ctx:actx, filter:filter, filterLfo:filterLfo,
-              filterLfoDepth:filterLfoDepth,
+    audio = { ctx:actx, filter:filter, currentCutoff:filter.frequency.value,
               drive:drive, driveGain:driveGain, lastDriveK:-1,
               reverbGain:reverbGain, chorusGain:chorusGain,
               chorusLfos:chorusLfos, chorusDepths:chorusDepths,
+              delaySend:delaySend,
               delayL:delayL.delay, delayR:delayR.delay,
+              delayFbL:delayL.fbGain, delayFbR:delayR.fbGain,
               synthGain:synthGain, padGain:padGain, arpGain:arpGain,
-              tremoloGain:tremoloGain, tremoloLfo:tremoloLfo,
-              tremoloDepth:tremoloDepth,
+              busGain:busGain,
               voices:voices, noiseBuffer:noiseBuffer,
               step:0, bar:0, totalStep:0, nextStepTime:0 };
     setInterval(grooveTick, 25);
@@ -1530,67 +1539,69 @@
     audio.voices.forEach(function(v){
       var midi = voicing[v.color].notes[v.index];
       var freq = midiFreq(midi);
-      // 9音は昼夜共通。背景切替でパッドの音自体は動かない
-      v.oscs.forEach(function(osc){
+      // 9音は昼夜共通。背景切替でパッドの音自体は動かない。
+      // デチューンだけ昼±6セント→夜±2セントへ滑らかに寄せ、
+      // 夜のピッチを安定させる。
+      var padDetune = lightMode ? 6 : 2;
+      v.oscs.forEach(function(osc, oscIndex){
         osc.frequency.setTargetAtTime(freq, t, 0.28);
+        osc.detune.setTargetAtTime(oscIndex === 0 ? -padDetune : padDetune, t, 0.4);
       });
       var cg = colorGainOf(state[v.color]);
       // パッドは残響程度に薄く。主役はアルペジオ（scheduleStep）。
       var level = 0.011 * cg * COLOR_LEVEL[v.color] * NOTE_WEIGHTS[v.index];
       v.gain.gain.setTargetAtTime(level, t, 0.09);
-      // ノコギリ波レイヤーは薄く重ねる
+      // ノコギリ波レイヤーは薄く重ねる（昼は明るく多め、夜は
+      // 層自体を減らして暗く丸く。デチューンも夜は小さく）
       v.sawOsc.frequency.setTargetAtTime(freq, t, 0.28);
+      v.sawOsc.detune.setTargetAtTime(lightMode ? -4 : -1.5, t, 0.4);
       v.sawFilter.frequency.setTargetAtTime(
-        Math.max(450, Math.min(4200, freq * 6)), t, 0.12);
-      v.sawGain.gain.setTargetAtTime(level * 0.34, t, 0.09);
+        Math.max(450, Math.min(5200, freq * (lightMode ? 8 : 3.2))), t, 0.25);
+      v.sawGain.gain.setTargetAtTime(level * (lightMode ? 0.48 : 0.10), t, 0.25);
     });
 
     // W/K＝フィルター系。Wは対数カーブでカットオフを開き（最大で約11倍）
     // レゾナンスを少し上げる。Kはカットオフを閉じてドライブを足す。
-    // 夜は少し閉じ気味。
-    var base = lightMode ? 820 : 680;
+    // 昼は開き気味で明るく、夜は閉じ気味で丸く（滑らかに遷移）。
+    var base = lightMode ? 1100 : 460;
     var cutoff = base * Math.pow(11, wN) / (1 + 5.5*kN);
     cutoff = Math.max(120, Math.min(10000, cutoff));
-    audio.filter.frequency.setTargetAtTime(cutoff, t, 0.12);
-    // C上限を下げるほどレゾナンスも足し、フィルターのうねりを耳に立てる
-    var filterAmt = lfoAmountOf("c");
-    audio.filter.Q.setTargetAtTime(
-      0.7 + 2.8*wN + 4.5*filterAmt*filterAmt, t, 0.15);
+    audio.currentCutoff = cutoff;
+    audio.filter.frequency.setTargetAtTime(cutoff, t, 0.18);
+    // C上限＝レゾナンス。0に近づくほどQが大きく上がってクセが
+    // 強くなる（上限40でフラット、0でQ約17）。発振・耳障りな
+    // ピークはQの上限18と下のゲイン補正、最終段のコンプレッサー
+    // で抑える。
+    var resoAmt = cutAmountOf("c");
+    var q = 0.7 + 1.2*wN + 16*Math.pow(resoAmt, 1.35);
+    audio.filter.Q.setTargetAtTime(Math.min(18, q), t, 0.15);
     if (audio.lastDriveK !== state.k){
       audio.lastDriveK = state.k;
       audio.drive.curve = makeDriveCurve(kN);
     }
-    audio.driveGain.gain.setTargetAtTime(1 - 0.3*kN, t, 0.12);
+    // レゾナンスのピーク分だけ全体を少し下げ、相対的なクセは
+    // 残したまま音量の跳ね上がりを抑える。
+    audio.driveGain.gain.setTargetAtTime(
+      (1 - 0.3*kN) * (1 - 0.28*resoAmt*resoAmt), t, 0.12);
 
-    // 上限＝LFOの深さ（反転：40でフラット、0で最大）。速度はすべて
-    // テンポ同期で、上限を下げるほど深く少し速くなる。
-    // C上限：フィルターLFO。detuneに±2600セント（約2オクターブ強）まで
-    // 振るので、カットオフは最大で4オクターブ超を行き来する。
-    // 速度は1小節周期から2拍周期まで上がる。
-    audio.filterLfo.frequency.setTargetAtTime(
-      bpm/240 * (1 + filterAmt), t, 0.2);
-    audio.filterLfoDepth.gain.setTargetAtTime(2600 * filterAmt, t, 0.15);
-    // M上限：コーラスの揺れ（2拍周期とその1.5倍）。
-    // ディレイ変調は最大で±9.6ms／±4.8msまで広げ、ミックスも増やす。
-    var chorusDepth = lfoAmountOf("m");
-    var chorusSpeed = 1 + 0.8 * chorusDepth;
-    audio.chorusLfos[0].frequency.setTargetAtTime(bpm/120 * chorusSpeed, t, 0.2);
-    audio.chorusLfos[1].frequency.setTargetAtTime(bpm/80 * chorusSpeed, t, 0.2);
+    // コーラスは常時ゆるやかに揺らすが、深度・ミックスとも夜は
+    // 昼以下にしてピッチを安定させる。速度はテンポ同期
+    // （2拍周期とその1.5倍）。
+    audio.chorusLfos[0].frequency.setTargetAtTime(bpm/120, t, 0.2);
+    audio.chorusLfos[1].frequency.setTargetAtTime(bpm/80, t, 0.2);
+    var chorusDepthMul = lightMode ? 0.8 : 0.45;
     audio.chorusDepths.forEach(function(d){
-      d.node.gain.setTargetAtTime(d.base * chorusDepth * 3, t, 0.15);
+      d.node.gain.setTargetAtTime(d.base * chorusDepthMul, t, 0.4);
     });
-    // Y上限：トレモロ（付点4分周期から少し速く）。
-    // 最大では0.05〜1.05まで振れる、ほぼゲートの深さ。
-    var tremoloAmt = lfoAmountOf("y");
-    audio.tremoloLfo.frequency.setTargetAtTime(
-      bpm/90 * (1 + 0.9 * tremoloAmt), t, 0.2);
-    audio.tremoloGain.gain.setTargetAtTime(1 - 0.45 * tremoloAmt, t, 0.15);
-    audio.tremoloDepth.gain.setTargetAtTime(0.5 * tremoloAmt, t, 0.15);
 
-    audio.reverbGain.gain.setTargetAtTime(lightMode ? 0.16 : 0.38, t, 0.3);
-    // 上限40ではコーラス自体も消えて完全にフラット、0で従来の最大ミックス
-    audio.chorusGain.gain.setTargetAtTime(
-      (lightMode ? 0.42 : 0.55) * 1.55 * chorusDepth, t, 0.3);
+    // 昼は残響浅めで乾いてきらめき、夜はリバーブとディレイ
+    // （送り＋フィードバック）を深くして沈ませる。切替は滑らかに。
+    audio.reverbGain.gain.setTargetAtTime(lightMode ? 0.14 : 0.55, t, 0.4);
+    audio.chorusGain.gain.setTargetAtTime(lightMode ? 0.26 : 0.18, t, 0.4);
+    audio.delaySend.gain.setTargetAtTime(lightMode ? 0.12 : 0.28, t, 0.4);
+    var delayFb = lightMode ? 0.30 : 0.46;
+    audio.delayFbL.gain.setTargetAtTime(delayFb, t, 0.4);
+    audio.delayFbR.gain.setTargetAtTime(delayFb, t, 0.4);
     // ピンポンディレイは付点8分＝テンポ同期（点の間隔で変わる）
     var dottedEighth = 60 / bpm * 0.75;
     audio.delayL.delayTime.setTargetAtTime(dottedEighth, t, 0.1);
@@ -1603,14 +1614,36 @@
   }
 
   // ローズ風EPの1音（サイン基音＋三角波＋ティンの倍音が減衰する）。
-  // アルペジオ／表面クリック共用。既定はarpGain経由（トレモロ・
-  // コーラス・フィルターが掛かり、ブレイクでは止まる）。dest指定で
+  // アルペジオ／表面クリック共用。既定はarpGain経由（コーラス・
+  // フィルターが掛かり、ブレイクでは止まる）。dest指定で
   // ブレイク中も鳴るクリックプラック等に回せる。
+  // 昼はティン倍音強めで明るく、夜はティンをほぼ落として基音の
+  // サイン波中心に丸くし、デチューンも昼以下でピッチを安定させる。
   function pluckNote(midi, peak, decay, when, dest){
     if (!audio || peak <= 0.0005) return;
     var actx = audio.ctx;
     var t = when || actx.currentTime;
     var freq = midiFreq(midi);
+    // M上限＝エンベロープモジュレーション。各音のアタックで
+    // フィルターのdetuneを一瞬開いて閉じる（パッドにも掛かるので
+    // 全体がワウッと呼吸する）。上限40では何もしない。
+    // ブレイク中（表面だけ表示）に止まっているアルペジオでは鳴らさない。
+    var envAmt = cutAmountOf("m");
+    if (envAmt > 0.01 && (dest || !surfaceOnly)){
+      // 上限0で3オクターブ半（4200セント）開く。アタックは速く、
+      // 閉じは少し長めにしてワウの動きをはっきり聴かせる。
+      var peakCents = 4200 * envAmt;
+      // 開き先が超高域へ行き過ぎないよう現在のカットオフで頭打ち
+      var headroom = 1200 * Math.log2(16000 / Math.max(120, audio.currentCutoff || 700));
+      peakCents = Math.max(0, Math.min(peakCents, headroom));
+      if (peakCents > 10){
+        var detune = audio.filter.detune;
+        if (detune.cancelAndHoldAtTime) detune.cancelAndHoldAtTime(t);
+        else { detune.cancelScheduledValues(t); detune.setValueAtTime(0, t); }
+        detune.linearRampToValueAtTime(peakCents, t + 0.008);
+        detune.setTargetAtTime(0, t + 0.008, 0.13);
+      }
+    }
     var gain = actx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.008);
@@ -1621,18 +1654,19 @@
     bodyOsc.type = "sine";
     bodyOsc.frequency.value = freq;
     var bodyGain = actx.createGain();
-    bodyGain.gain.value = 0.8;
+    bodyGain.gain.value = lightMode ? 0.8 : 0.92;
     bodyOsc.connect(bodyGain);
     bodyGain.connect(gain);
     bodyOsc.start(t);
     bodyOsc.stop(t + decay + 0.1);
-    [-6, 6].forEach(function(detune){
+    var epDetune = lightMode ? 6 : 2;
+    [-epDetune, epDetune].forEach(function(detune){
       var osc = actx.createOscillator();
       osc.type = "triangle";
       osc.frequency.value = freq;
       osc.detune.value = detune;
       var og = actx.createGain();
-      og.gain.value = 0.3;
+      og.gain.value = lightMode ? 0.34 : 0.16;
       osc.connect(og);
       og.connect(gain);
       osc.start(t);
@@ -1644,8 +1678,8 @@
     tineOsc.frequency.value = freq * 3.98;
     var tineGain = actx.createGain();
     tineGain.gain.setValueAtTime(0.0001, t);
-    tineGain.gain.exponentialRampToValueAtTime(Math.max(peak * 0.22, 0.0002), t + 0.006);
-    tineGain.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(decay * 0.28, 0.5));
+    tineGain.gain.exponentialRampToValueAtTime(Math.max(peak * (lightMode ? 0.34 : 0.05), 0.0002), t + 0.006);
+    tineGain.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(decay * 0.28, lightMode ? 0.5 : 0.18));
     tineOsc.connect(tineGain);
     tineGain.connect(dest || audio.arpGain);
     tineOsc.start(t);
@@ -1683,16 +1717,22 @@
     src.loop = true;
     var hp = actx.createBiquadFilter();
     hp.type = "highpass";
-    hp.frequency.value = 7500;
+    hp.frequency.value = lightMode ? 8500 : 4800;   // 昼は明るく、夜は柔らかく
+    // 夜は高域も丸めてシャリつきを落とす
+    var lp = actx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = lightMode ? 15000 : 6800;
+    var hatDecay = decay * (lightMode ? 1 : 1.15);
     var gain = actx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak * (lightMode ? 1 : 0.55), 0.0002), t + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + hatDecay);
     src.connect(hp);
-    hp.connect(gain);
+    hp.connect(lp);
+    lp.connect(gain);
     gain.connect(audio.synthGain);
     src.start(t, Math.random() * 0.5);
-    src.stop(t + decay + 0.05);
+    src.stop(t + hatDecay + 0.05);
   }
   function snareNote(t, peak){
     var actx = audio.ctx;
@@ -1701,7 +1741,7 @@
     src.loop = true;
     var bp = actx.createBiquadFilter();
     bp.type = "bandpass";
-    bp.frequency.value = 1900;
+    bp.frequency.value = lightMode ? 2100 : 1650;
     bp.Q.value = 0.8;
     var gain = actx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
@@ -1729,34 +1769,36 @@
   function bassNote(t, midi, peak){
     var actx = audio.ctx;
     var freq = midiFreq(midi);
+    // 夜はアタックを少し緩め、サブ中心に長く丸く鳴らす
+    var bassDecay = lightMode ? 0.26 : 0.36;
     var gain = actx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + (lightMode ? 0.008 : 0.014));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + bassDecay);
     gain.connect(audio.synthGain);
     var sub = actx.createOscillator();
     sub.type = "sine";
     sub.frequency.value = freq;
     var subG = actx.createGain();
-    subG.gain.value = 0.85;
+    subG.gain.value = lightMode ? 0.85 : 0.98;
     sub.connect(subG);
     subG.connect(gain);
     sub.start(t);
-    sub.stop(t + 0.32);
+    sub.stop(t + bassDecay + 0.06);
     var saw = actx.createOscillator();
     saw.type = "sawtooth";
     saw.frequency.value = freq;
     var lp = actx.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.setValueAtTime(900, t);
-    lp.frequency.exponentialRampToValueAtTime(320, t + 0.18);
+    lp.frequency.setValueAtTime(lightMode ? 1100 : 520, t);
+    lp.frequency.exponentialRampToValueAtTime(lightMode ? 380 : 180, t + 0.18);
     var sawG = actx.createGain();
-    sawG.gain.value = 0.32;
+    sawG.gain.value = lightMode ? 0.32 : 0.15;
     saw.connect(lp);
     lp.connect(sawG);
     sawG.connect(gain);
     saw.start(t);
-    saw.stop(t + 0.32);
+    saw.stop(t + bassDecay + 0.06);
   }
   /* ---------- 色ごとのアルペジオ ----------
      3色で1つの流れになるよう、音域ごとに役割と位相を分ける。
@@ -1779,12 +1821,12 @@
      アルペジオが主役のまま鳴る。 */
   function scheduleArpeggio(step, bar, totalStep, t, stepDur){
     var voicing = currentVoicing();
-    var decayScale = lightMode ? 0.85 : 1.15;
+    var decayScale = (lightMode ? 0.85 : 1.15) * decayFactorOf();
     function play(key, noteIndex, peak, decay, when){
       var cg = colorGainOf(state[key]);
       if (cg <= 0.05) return;
       pluckNote(voicing[key].notes[noteIndex],
-        peak * cg * COLOR_LEVEL[key] * NOTE_WEIGHTS[noteIndex],
+        peak * decayPeakScaleOf() * cg * COLOR_LEVEL[key] * NOTE_WEIGHTS[noteIndex],
         decay * decayScale, when);
     }
     // C：小節頭のA2が錨。量でE3（3拍目）とG#3（末尾ピックアップ）が増える。
@@ -1893,13 +1935,13 @@
   }
 
   // ブレイク中は、表面クリックでその配合の和音をプラックで鳴らす
-  // （arpGainを迂回し、トレモロ合流点へ直接入れる）
+  // （arpGainを迂回し、バス合流点へ直接入れる）
   function playPluckIfNeeded(){
     if (!synthOn || !audio || !surfaceOnly) return;
-    var decay = lightMode ? 1.7 : 2.3;
+    var decay = (lightMode ? 1.7 : 2.3) * decayFactorOf();
     activeNotes().forEach(function(n){
-      pluckNote(n.midi, 0.09 * n.level * n.weight, decay,
-                null, audio.tremoloGain);
+      pluckNote(n.midi, 0.09 * decayPeakScaleOf() * n.level * n.weight, decay,
+                null, audio.busGain);
     });
   }
 
